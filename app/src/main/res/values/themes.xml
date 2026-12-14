@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.AmbalBook" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/graphite</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.AmbalBook.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/graphite</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.AmbalBook</item>
+    </style>
+</resources>
