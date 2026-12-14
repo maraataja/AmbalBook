@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -67,10 +65,10 @@ import com.ambalbook.ui.components.Plate
 import com.ambalbook.ui.components.SectionHeader
 import com.ambalbook.ui.components.SelectTag
 import com.ambalbook.ui.components.StatCell
-import com.ambalbook.ui.components.cornerMarks
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.components.staggeredEnter
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.fmt
 import com.ambalbook.util.roman
@@ -156,19 +154,19 @@ fun OnboardingScreen(
     var step by remember { mutableStateOf(if (editMode) 1 else 0) }
     val steps = 5
 
-    Column(Modifier.fillMaxSize().background(Ambal.Graphite).statusBarsPadding().navigationBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         if (step > 0) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconSquare(Icons.AutoMirrored.Filled.ArrowBack, {
                     if (step == 1 && editMode) onBack() else step--
                 }, size = 36.dp)
                 Spacer(Modifier.width(14.dp))
-                Text("${roman(step)} / ${roman(steps - 1)}", style = MaterialTheme.typography.titleMedium, color = Ambal.Ash)
+                Text("$step / ${steps - 1}", style = MaterialTheme.typography.titleMedium, color = Ambal.Ash)
                 Spacer(Modifier.width(14.dp))
                 // ступени прогресса
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(steps - 1) { i ->
-                        Box(Modifier.weight(1f).height(3.dp).background(if (i < step) Ambal.Marble else Ambal.Graphite4))
+                        Box(Modifier.weight(1f).height(3.dp).background(if (i < step) Ambal.Bronze else Ambal.Graphite4))
                     }
                 }
             }
@@ -203,23 +201,34 @@ private fun Welcome(onStart: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Image(
-            painterResource(R.drawable.ic_monogram), null,
-            Modifier.size(160.dp).graphicsLayer { alpha = appear.value; scaleX = 0.85f + 0.15f * appear.value; scaleY = scaleX },
+        // гранёный щит с Λ и название
+        com.ambalbook.ui.components.Emblem(
+            Modifier.size(112.dp).graphicsLayer {
+                alpha = appear.value; rotationZ = (1 - appear.value) * -45f
+                scaleX = 0.7f + 0.3f * appear.value; scaleY = scaleX
+            }
         )
-        Spacer(Modifier.height(12.dp))
-        Text("AMBAL BOOK", style = MaterialTheme.typography.displayMedium, modifier = Modifier.graphicsLayer { alpha = appear.value })
-        Spacer(Modifier.height(6.dp))
-        Text("SVDOR · ET · GLORIA", style = MaterialTheme.typography.titleSmall, color = Ambal.Ash)
+        Spacer(Modifier.height(28.dp))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.graphicsLayer { alpha = appear.value; translationY = (1 - appear.value) * 30f },
+        ) {
+            Row {
+                Text("AMBAL", style = MaterialTheme.typography.displayLarge)
+                Text("BOOK", style = MaterialTheme.typography.displayLarge, color = Ambal.Bronze)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("ДНЕВНИК ТРЕНИРОВОК И ПИТАНИЯ", style = MaterialTheme.typography.labelMedium, color = Ambal.Ash)
+        }
         Spacer(Modifier.height(24.dp))
-        MeanderDivider(Modifier.padding(horizontal = 40.dp))
+        MeanderDivider(Modifier.padding(horizontal = 24.dp))
         Spacer(Modifier.height(24.dp))
         Text(
-            "Дневник тренировок, питания и формы.\nРассчитаем состав тела и норму КБЖУ под вашу цель.",
+            "Тренировки, питание и замеры в одном месте.\nРассчитаем состав тела и норму КБЖУ под вашу цель.",
             style = MaterialTheme.typography.bodyLarge, color = Ambal.Stone, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(40.dp))
-        AmbalButton("Выйти на арену", onStart, Modifier.fillMaxWidth())
+        AmbalButton("Начать", onStart, Modifier.fillMaxWidth())
     }
 }
 
@@ -239,16 +248,16 @@ private fun GoalStep(form: ProfileForm, onPick: (Goal) -> Unit) {
             val sel = form.goal == g
             Row(
                 Modifier.fillMaxWidth().staggeredEnter(i)
-                    .background(if (sel) Ambal.Marble else Ambal.Graphite2)
-                    .then(if (sel) Modifier else Modifier.cornerMarks(Ambal.Iron))
+                    .background(if (sel) Ambal.Marble else Ambal.Graphite2, Cut.M)
+                    .then(if (sel) Modifier else Modifier)
                     .pressable({ onPick(g) })
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(roman(i + 1), style = MaterialTheme.typography.displaySmall, color = if (sel) Ambal.Graphite else Ambal.Steel, modifier = Modifier.width(64.dp))
+                Text((i + 1).toString(), style = NumberStyle.copy(fontSize = 28.sp, color = if (sel) Ambal.Graphite else Ambal.Bronze), modifier = Modifier.width(48.dp))
                 Column {
                     Text(g.title.uppercase(), style = MaterialTheme.typography.titleLarge, color = if (sel) Ambal.Graphite else Ambal.Marble)
-                    Text(g.subtitle, style = MaterialTheme.typography.bodyMedium, color = if (sel) Ambal.Iron else Ambal.Ash)
+                    Text(g.subtitle, style = MaterialTheme.typography.bodyMedium, color = if (sel) Ambal.Graphite3 else Ambal.Ash)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -307,7 +316,7 @@ private fun MeasureStep(form: ProfileForm, update: (ProfileForm.() -> ProfileFor
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(10.dp).background(if (sel) Ambal.Marble else Ambal.Iron))
+                Box(Modifier.size(10.dp).background(if (sel) Ambal.Bronze else Ambal.Iron))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(a.title.uppercase(), style = MaterialTheme.typography.titleSmall)
@@ -327,7 +336,7 @@ private fun ResultStep(r: BodyReport?, editMode: Boolean, onSave: () -> Unit) {
         Text("Проверьте параметры", Modifier.padding(20.dp)); return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        StepTitle("Вердикт", "Расчёт обновится автоматически, когда вы запишете новые замеры веса или обхватов.")
+        StepTitle("Ваши показатели", "Расчёт обновится автоматически, когда вы запишете новые замеры веса или обхватов.")
         Plate(Modifier.staggeredEnter(0), marks = true) {
             Text("СОСТАВ ТЕЛА", style = MaterialTheme.typography.labelSmall, color = Ambal.Ash)
             Spacer(Modifier.height(10.dp))
@@ -357,18 +366,18 @@ private fun ResultStep(r: BodyReport?, editMode: Boolean, onSave: () -> Unit) {
             Text("Основной обмен — ${r.bmrMethod}.", style = MaterialTheme.typography.bodySmall, color = Ambal.Ash)
         }
         Spacer(Modifier.height(12.dp))
-        Plate(Modifier.staggeredEnter(2), background = Ambal.Marble, border = Ambal.Marble) {
-            Text("ВАША НОРМА", style = MaterialTheme.typography.labelSmall, color = Ambal.Iron)
+        Plate(Modifier.staggeredEnter(2), background = Ambal.Red, border = Ambal.RedLight, marks = true) {
+            Text("ВАША НОРМА", style = MaterialTheme.typography.labelSmall, color = Ambal.BronzeLight)
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(r.targetKcal.toString(), style = NumberStyle.copy(fontSize = 64.sp, color = Ambal.Graphite, lineHeight = 64.sp))
+                Text(r.targetKcal.toString(), style = NumberStyle.copy(fontSize = 64.sp, color = Ambal.White, lineHeight = 64.sp))
                 Spacer(Modifier.width(6.dp))
-                Text("ККАЛ", style = MaterialTheme.typography.titleMedium, color = Ambal.Iron, modifier = Modifier.padding(bottom = 10.dp))
+                Text("ККАЛ", style = MaterialTheme.typography.titleMedium, color = Ambal.Marble, modifier = Modifier.padding(bottom = 10.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("Белки" to r.proteinG, "Жиры" to r.fatG, "Углеводы" to r.carbsG).forEach { (l, v) ->
                     Column {
-                        Text(l.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Iron)
-                        Text("$v г", style = NumberStyle.copy(fontSize = 24.sp, color = Ambal.Graphite))
+                        Text(l.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.BronzeLight)
+                        Text("$v г", style = NumberStyle.copy(fontSize = 24.sp, color = Ambal.White))
                     }
                 }
             }
@@ -382,10 +391,6 @@ private fun ResultStep(r: BodyReport?, editMode: Boolean, onSave: () -> Unit) {
             }
         }
         Spacer(Modifier.height(24.dp))
-        AmbalButton(if (editMode) "Сохранить" else "В бой", onSave, Modifier.fillMaxWidth())
-        if (!editMode) {
-            Spacer(Modifier.height(8.dp))
-            Text("Ave, гладиатор.", style = MaterialTheme.typography.bodySmall, color = Ambal.Steel, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        }
+        AmbalButton(if (editMode) "Сохранить" else "Готово", onSave, Modifier.fillMaxWidth())
     }
 }

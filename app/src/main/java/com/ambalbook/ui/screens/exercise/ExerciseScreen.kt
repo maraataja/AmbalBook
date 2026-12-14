@@ -57,6 +57,7 @@ import com.ambalbook.ui.components.StatCell
 import com.ambalbook.ui.navigation.ExerciseRoute
 import com.ambalbook.ui.screens.stats.ExerciseProgress
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.fmt
 import com.ambalbook.util.short
@@ -98,7 +99,7 @@ fun ExerciseScreen(onBack: () -> Unit, vm: ExerciseViewModel = hiltViewModel()) 
     val weight = profile?.weightKg ?: 70.0
     val goal = profile?.goal ?: Goal.MAINTAIN
 
-    Column(Modifier.fillMaxSize().background(Ambal.Graphite).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenTop(ex.name, overline = "Упражнение · ${ex.kind.title}", onBack = onBack) {
             IconSquare(Icons.Default.Delete, {
                 vm.delete(ex) { ok ->
@@ -111,7 +112,7 @@ fun ExerciseScreen(onBack: () -> Unit, vm: ExerciseViewModel = hiltViewModel()) 
             var name by remember(ex.id) { mutableStateOf(ex.name) }
             CellField(
                 name, { name = it }, Modifier.fillMaxWidth(), numeric = false, align = TextAlign.Start,
-                style = MaterialTheme.typography.headlineSmall, fontSize = 20.sp, placeholder = "Название",
+                style = MaterialTheme.typography.titleLarge, fontSize = 20.sp, placeholder = "Название",
             )
             if (name != ex.name && name.isNotBlank()) AmbalButton("Переименовать", { vm.rename(ex, name) }, compact = true, kind = ButtonKind.Outline)
             Spacer(Modifier.height(8.dp))
@@ -123,7 +124,7 @@ fun ExerciseScreen(onBack: () -> Unit, vm: ExerciseViewModel = hiltViewModel()) 
             if (busy) {
                 Text("gpt-oss-120b изучает упражнение…", color = Ambal.Stone, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Ambal.Marble, trackColor = Ambal.Graphite4)
+                LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Ambal.Bronze, trackColor = Ambal.Graphite4)
             } else if (ex.aiStatus == AiStatus.FAILED) {
                 Text("Не удалось получить справку (нет сети или ключа).", color = Ambal.Ash, style = MaterialTheme.typography.bodyMedium)
             }

@@ -45,12 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,25 +64,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
-import com.ambalbook.util.roman
+import com.ambalbook.ui.theme.SectionStyle
 
 // ── Модификаторы ──────────────────────────────────────────────────────────
-
-/** Угловые «скобы» — как крепления на щите или рамка прицела. */
-fun Modifier.cornerMarks(color: Color = Ambal.Marble, length: Dp = 10.dp, stroke: Dp = 1.5.dp) =
-    drawWithContent {
-        drawContent()
-        val l = length.toPx()
-        val s = stroke.toPx()
-        val w = size.width
-        val h = size.height
-        fun seg(a: Offset, b: Offset) = drawLine(color, a, b, s, StrokeCap.Square)
-        seg(Offset(0f, 0f), Offset(l, 0f)); seg(Offset(0f, 0f), Offset(0f, l))
-        seg(Offset(w, 0f), Offset(w - l, 0f)); seg(Offset(w, 0f), Offset(w, l))
-        seg(Offset(0f, h), Offset(l, h)); seg(Offset(0f, h), Offset(0f, h - l))
-        seg(Offset(w, h), Offset(w - l, h)); seg(Offset(w, h), Offset(w, h - l))
-    }
 
 /** Плавное появление элементов списка «лесенкой». */
 @Composable
@@ -107,27 +95,49 @@ fun Modifier.pressable(onClick: () -> Unit, enabled: Boolean = true): Modifier {
 
 // ── Контейнеры ────────────────────────────────────────────────────────────
 
-/** Базовая «плита» — карточка без скруглений с тонкой рамкой. */
+/**
+ * Карточка: графитовая пластина со срезанными углами и едва заметной гранью.
+ * [marks] — акцентная карточка: бронзовая «кромка клинка» вдоль верхнего среза.
+ */
 @Composable
 fun Plate(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     marks: Boolean = false,
     background: Color = Ambal.Graphite2,
-    border: Color = Ambal.Graphite4,
-    padding: PaddingValues = PaddingValues(16.dp),
+    border: Color = Color.White.copy(alpha = 0.05f),
+    padding: PaddingValues = PaddingValues(18.dp),
+    cut: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var m = modifier
-        .fillMaxWidth()
-        .background(background)
-        .border(1.dp, border)
-    if (marks) m = m.cornerMarks(Ambal.Stone, 8.dp, 1.dp)
+    val shape = Cut.of(cut)
+    var m = modifier.fillMaxWidth().background(background, shape)
+    if (border != Color.Transparent) m = m.border(1.dp, border, shape)
+    if (marks) m = m.drawWithContent {
+        drawContent()
+        drawEdge(cut.toPx(), Ambal.Bronze)
+    }
     if (onClick != null) m = m.pressable(onClick)
     Column(m.padding(padding), content = content)
 }
 
-/** Заголовок раздела: римская цифра, подпись капителью и тонкая линия. */
+/** Бронзовая кромка вдоль скоса верхнего-левого угла и короткий хвост по верхней грани. */
+fun DrawScope.drawEdge(cut: Float, color: Color) {
+    val sw = 2.dp.toPx()
+    val tail = 36.dp.toPx()
+    val path = Path().apply {
+        moveTo(0f, cut + 10.dp.toPx())
+        lineTo(0f, cut)
+        lineTo(cut, 0f)
+        lineTo(cut + tail, 0f)
+    }
+    drawPath(path, color, style = Stroke(sw * 1.5f))
+}
+
+/**
+ * Заголовок раздела: красный «шеврон», подпись рубленым шрифтом и тонкая линия до действия.
+ * [numeral] — необязательный порядковый номер (арабской цифрой) справа от подписи.
+ */
 @Composable
 fun SectionHeader(
     title: String,
@@ -135,45 +145,64 @@ fun SectionHeader(
     modifier: Modifier = Modifier,
     action: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = 22.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Chevron(Modifier.size(width = 8.dp, height = 12.dp), Ambal.Red)
+        Spacer(Modifier.width(10.dp))
+        Text(title.uppercase(), style = SectionStyle, color = Ambal.Marble, maxLines = 1)
         if (numeral != null) {
-            Text(roman(numeral), style = MaterialTheme.typography.headlineSmall, color = Ambal.Steel)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(numeral.toString().padStart(2, '0'), style = SectionStyle, color = Ambal.Steel)
         }
-        Text(title.uppercase(), style = MaterialTheme.typography.titleSmall, color = Ambal.Stone)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.weight(1f).height(1.dp).background(Ambal.Graphite4))
         if (action != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             action()
         }
     }
 }
 
-/** Греческий меандр — орнамент-разделитель. */
+/** Нижняя граница закреплённой шапки: отступ и линия, под которую уходит прокручиваемое содержимое. */
 @Composable
-fun MeanderDivider(modifier: Modifier = Modifier, color: Color = Ambal.Iron, unit: Dp = 6.dp) {
-    Canvas(modifier.fillMaxWidth().height(unit * 2)) {
+fun StickyEdge(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Ambal.Graphite3))
+    }
+}
+
+/** Наклонный параллелограмм-шеврон — маркер разделов и списков. */
+@Composable
+fun Chevron(modifier: Modifier = Modifier, color: Color = Ambal.Red) {
+    Canvas(modifier) {
+        val s = size.width * 0.55f
+        drawPath(Path().apply {
+            moveTo(s, 0f); lineTo(size.width, 0f); lineTo(size.width - s, size.height); lineTo(0f, size.height); close()
+        }, color)
+    }
+}
+
+/**
+ * Разделитель «копьё»: тонкая линия, у начала — бронзовый отрезок с наконечником.
+ * Имя сохранено со времён меандра; [unit] задаёт толщину акцентного отрезка.
+ */
+@Composable
+fun MeanderDivider(modifier: Modifier = Modifier, color: Color = Ambal.Bronze, unit: Dp = 2.5.dp) {
+    Canvas(modifier.fillMaxWidth().height(unit * 2 + 4.dp)) {
+        val y = size.height / 2
+        val sw = 1.dp.toPx()
         val u = unit.toPx()
-        val sw = 1.2.dp.toPx()
-        val path = Path()
-        var x = 0f
-        val h = size.height
-        path.moveTo(0f, h)
-        while (x < size.width) {
-            // один модуль меандра шириной 3u
-            path.lineTo(x, 0f)
-            path.lineTo(x + 2 * u, 0f)
-            path.lineTo(x + 2 * u, h - u)
-            path.lineTo(x + u, h - u)
-            path.lineTo(x + u, u)
-            path.moveTo(x + 2 * u, h)
-            path.lineTo(x + 3 * u, h)
-            x += 3 * u
-            path.moveTo(x, h)
+        val shaft = 48.dp.toPx()
+        drawLine(Ambal.Graphite4, Offset(0f, y), Offset(size.width, y), sw)
+        drawPath(Path().apply {
+            moveTo(0f, y - u / 2); lineTo(shaft, y - u / 2); lineTo(shaft + u * 3, y)
+            lineTo(shaft, y + u / 2); lineTo(0f, y + u / 2); close()
+        }, color)
+        // три насечки за наконечником
+        for (i in 0..2) {
+            val x = shaft + u * 5 + i * u * 2.2f
+            drawLine(color.copy(alpha = 0.6f - i * 0.18f), Offset(x, y + u * 1.2f), Offset(x + u, y - u * 1.2f), sw * 1.4f)
         }
-        drawLine(color, Offset(0f, h), Offset(size.width, h), sw)
-        drawPath(path, color, style = Stroke(sw))
     }
 }
 
@@ -192,26 +221,35 @@ fun AmbalButton(
     compact: Boolean = false,
 ) {
     val bg = when (kind) {
-        ButtonKind.Primary -> if (enabled) Ambal.Marble else Ambal.Graphite4
+        ButtonKind.Primary -> if (enabled) Ambal.Red else Ambal.Graphite3
         else -> Color.Transparent
     }
     val fg = when (kind) {
-        ButtonKind.Primary -> if (enabled) Ambal.Graphite else Ambal.Steel
-        else -> if (enabled) Ambal.Marble else Ambal.Steel
+        ButtonKind.Primary -> if (enabled) Ambal.White else Ambal.Steel
+        ButtonKind.Outline -> if (enabled) Ambal.Marble else Ambal.Steel
+        ButtonKind.Ghost -> if (enabled) Ambal.Ash else Ambal.Steel
     }
-    var m = modifier.background(bg)
-    if (kind == ButtonKind.Outline) m = m.border(1.dp, if (enabled) Ambal.Stone else Ambal.Iron)
+    val shape = if (compact) Cut.S else Cut.M
+    var m = modifier.background(bg, shape)
+    if (kind == ButtonKind.Outline) m = m.border(1.dp, if (enabled) Ambal.Iron else Ambal.Graphite4, shape)
+    if (kind == ButtonKind.Primary && enabled) m = m.drawWithContent {
+        drawContent()
+        // светлая грань по верхнему срезу — кнопка читается как кованая пластина
+        val c = (if (compact) 8.dp else 12.dp).toPx()
+        drawLine(Ambal.RedLight, Offset(0f, c), Offset(c, 0f), 1.5.dp.toPx())
+        drawLine(Ambal.RedLight.copy(alpha = 0.5f), Offset(c, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx())
+    }
     Row(
         m.pressable(onClick, enabled)
-            .padding(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 14.dp),
+            .padding(horizontal = if (compact) 14.dp else 22.dp, vertical = if (compact) 9.dp else 17.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = fg, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
-            Spacer(Modifier.width(8.dp))
+            Icon(icon, null, tint = if (kind == ButtonKind.Outline && enabled) Ambal.Bronze else fg, modifier = Modifier.size(if (compact) 16.dp else 18.dp))
+            Spacer(Modifier.width(10.dp))
         }
-        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = fg)
+        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
     }
 }
 
@@ -222,25 +260,25 @@ fun IconSquare(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     filled: Boolean = false,
-    tint: Color = if (filled) Ambal.Graphite else Ambal.Marble,
+    tint: Color = if (filled) Ambal.White else Ambal.Stone,
     contentDescription: String? = null,
 ) {
-    Box(
-        modifier.size(size)
-            .background(if (filled) Ambal.Marble else Color.Transparent)
-            .border(1.dp, if (filled) Ambal.Marble else Ambal.Iron)
-            .pressable(onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription, tint = tint, modifier = Modifier.size(size * 0.5f)) }
+    val shape = Cut.of(size * 0.2f)
+    var m = modifier.size(size).background(if (filled) Ambal.Red else Ambal.Graphite2, shape)
+    if (!filled) m = m.border(1.dp, Color.White.copy(alpha = 0.05f), shape)
+    Box(m.pressable(onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription, tint = tint, modifier = Modifier.size(size * 0.5f))
+    }
 }
 
+/** Тег-переключатель: выбранный инвертируется в «молоко на графите». */
 @Composable
 fun SelectTag(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) Ambal.Marble else Color.Transparent, label = "tagBg")
-    val fg by androidx.compose.animation.animateColorAsState(if (selected) Ambal.Graphite else Ambal.Stone, label = "tagFg")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) Ambal.Marble else Ambal.Graphite3, label = "tagBg")
+    val fg by androidx.compose.animation.animateColorAsState(if (selected) Ambal.Graphite else Ambal.Ash, label = "tagFg")
     Box(
-        modifier.background(bg).border(1.dp, if (selected) Ambal.Marble else Ambal.Iron)
-            .pressable(onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.background(bg, Cut.S)
+            .pressable(onClick).padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false) }
 }
@@ -271,17 +309,17 @@ fun AmbalTextField(
         singleLine = singleLine,
         minLines = minLines,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        shape = RectangleShape,
+        shape = Cut.M,
         textStyle = if (keyboardType == KeyboardType.Decimal || keyboardType == KeyboardType.Number)
             NumberStyle.copy(fontSize = 18.sp, color = Ambal.Marble) else MaterialTheme.typography.bodyLarge,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Ambal.Marble,
-            unfocusedBorderColor = Ambal.Iron,
-            focusedLabelColor = Ambal.Marble,
+            focusedBorderColor = Ambal.Bronze,
+            unfocusedBorderColor = Ambal.Graphite4,
+            focusedLabelColor = Ambal.BronzeLight,
             unfocusedLabelColor = Ambal.Ash,
-            cursorColor = Ambal.Marble,
-            focusedContainerColor = Ambal.Graphite2,
-            unfocusedContainerColor = Ambal.Graphite2,
+            cursorColor = Ambal.Bronze,
+            focusedContainerColor = Ambal.Graphite3,
+            unfocusedContainerColor = Ambal.Graphite3,
         ),
     )
 }
@@ -304,13 +342,13 @@ fun CellField(
         onValueChange = onValueChange,
         singleLine = true,
         textStyle = style.copy(color = Ambal.Marble, textAlign = align, fontSize = fontSize),
-        cursorBrush = SolidColor(Ambal.Marble),
+        cursorBrush = SolidColor(Ambal.Bronze),
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text),
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
             .drawWithContent {
                 drawContent()
-                if (focused) drawLine(Ambal.Marble, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                if (focused) drawLine(Ambal.Bronze, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
             }
             .padding(vertical = 10.dp, horizontal = 4.dp),
         decorationBox = { inner ->
@@ -336,25 +374,33 @@ fun NormBar(
     modifier: Modifier = Modifier,
     height: Dp = 8.dp,
     track: Color = Ambal.Graphite4,
-    fill: Color = Ambal.Marble,
+    fill: Color = Ambal.Bronze,
 ) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1.5f), tween(900, easing = FastOutSlowInEasing), label = "bar")
     Canvas(modifier.fillMaxWidth().height(height)) {
         val w = size.width / 1.25f // 100% нормы — на 80% ширины, дальше — зона перебора
+        val h = size.height
         drawRect(track)
         val filled = (p * w).coerceAtMost(size.width)
-        drawRect(fill, size = size.copy(width = filled.coerceAtMost(w)))
-        if (filled > w) {
-            // штриховка зоны перебора
-            drawRect(Ambal.Stone, topLeft = Offset(w, 0f), size = size.copy(width = filled - w))
-            var x = w - size.height
-            while (x < filled) {
-                drawLine(Ambal.Graphite, Offset(x, size.height), Offset(x + size.height, 0f), 2.dp.toPx())
-                x += size.height * 0.9f
-            }
-            drawRect(track, topLeft = Offset(filled, 0f), size = size.copy(width = size.width - filled))
+        // заливка с косым срезом на конце — как лезвие
+        fun blade(from: Float, to: Float, color: Color) {
+            if (to - from <= 0f) return
+            val slant = minOf(h, to - from)
+            drawPath(Path().apply {
+                moveTo(from, 0f); lineTo(to, 0f); lineTo(to - slant, h); lineTo(from, h); close()
+            }, color)
         }
-        drawLine(Ambal.Marble, Offset(w, -4f), Offset(w, size.height + 4f), 1.5.dp.toPx())
+        blade(0f, filled.coerceAtMost(w), fill)
+        if (filled > w) {
+            blade(w, filled, Ambal.Red)
+            // штриховка зоны перебора
+            var x = w
+            while (x < filled - h) {
+                drawLine(Ambal.RedDark, Offset(x, h), Offset(x + h, 0f), 1.5.dp.toPx())
+                x += h * 1.1f
+            }
+        }
+        drawRect(Ambal.Marble, Offset(w - 1.dp.toPx(), -3.dp.toPx()), Size(2.dp.toPx(), h + 6.dp.toPx()))
     }
 }
 
@@ -384,11 +430,11 @@ fun SquareGauge(
             val measure = PathMeasure().apply { setPath(path, false) }
             val seg = Path()
             measure.getSegment(0f, measure.length * p, seg, true)
-            drawPath(seg, if (over) Ambal.Stone else Ambal.Marble, style = Stroke(s, cap = StrokeCap.Butt))
+            drawPath(seg, if (over) Ambal.Red else Ambal.Bronze, style = Stroke(s, cap = StrokeCap.Butt))
             // засечки по углам
             val t = 6.dp.toPx()
             listOf(Offset(0f, 0f), Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height)).forEach {
-                drawRect(Ambal.Marble, topLeft = Offset((it.x - t / 2).coerceIn(0f, size.width - t), (it.y - t / 2).coerceIn(0f, size.height - t)), size = androidx.compose.ui.geometry.Size(t, t))
+                drawRect(Ambal.Marble, topLeft = Offset((it.x - t / 2).coerceIn(0f, size.width - t), (it.y - t / 2).coerceIn(0f, size.height - t)), size = Size(t, t))
             }
         }
         content()
@@ -410,8 +456,8 @@ fun BigNumber(value: String, unit: String? = null, size: TextUnit = 40.sp, color
 @Composable
 fun StatCell(label: String, value: String, unit: String? = null, modifier: Modifier = Modifier, size: TextUnit = 26.sp) {
     Column(modifier) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Ash)
-        Spacer(Modifier.height(2.dp))
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Ash, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
         BigNumber(value, unit, size)
     }
 }
@@ -419,12 +465,12 @@ fun StatCell(label: String, value: String, unit: String? = null, modifier: Modif
 @Composable
 fun EmptyState(title: String, text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Column(
-        modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 24.dp),
+        modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("✦", style = MaterialTheme.typography.headlineMedium, color = Ambal.Steel)
-        Spacer(Modifier.height(12.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Emblem(Modifier.size(52.dp), outline = true)
+        Spacer(Modifier.height(16.dp))
+        Text(title.uppercase(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = Ambal.Ash, textAlign = TextAlign.Center)
         if (action != null) {
@@ -439,9 +485,9 @@ fun EmptyState(title: String, text: String, modifier: Modifier = Modifier, actio
 fun Badge(text: String, inverted: Boolean = false, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .background(if (inverted) Ambal.Marble else Color.Transparent)
-            .border(BorderStroke(1.dp, if (inverted) Ambal.Marble else Ambal.Iron))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .background(if (inverted) Ambal.Marble else Color.Transparent, Cut.XS)
+            .border(BorderStroke(1.dp, if (inverted) Ambal.Marble else Ambal.Iron), Cut.XS)
+            .padding(horizontal = 7.dp, vertical = 2.dp)
     ) {
         Text(
             text.uppercase(),

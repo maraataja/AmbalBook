@@ -1,15 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <!-- frame -->
-    <path android:fillColor="#00000000" android:strokeColor="#F3F1EC" android:strokeWidth="2"
-        android:pathData="M30,28 L78,28 L78,80 L30,80 Z" />
-    <!-- helmet crest -->
-    <path android:fillColor="#F3F1EC" android:pathData="M42,33 L66,33 L62,38 L46,38 Z" />
-    <!-- helmet dome / A -->
-    <path android:fillColor="#F3F1EC"
-        android:pathData="M54,40 L68,52 L68,74 L61,74 L61,62 L47,62 L47,74 L40,74 L40,52 Z" />
-    <!-- visor slit -->
-    <path android:fillColor="#121314" android:pathData="M46,51 L62,51 L62,55 L46,55 Z" />
-    <path android:fillColor="#121314" android:pathData="M52,55 L56,55 L56,62 L52,62 Z" />
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#B08D57" android:pathData="M67.01,22.59 L85.41,40.99 L85.41,67.01 L67.01,85.41 L40.99,85.41 L22.59,67.01 L22.59,40.99 L40.99,22.59 Z" />
+    <path android:fillColor="#B3242B" android:pathData="M64.93,27.61 L80.39,43.07 L80.39,64.93 L64.93,80.39 L43.07,80.39 L27.61,64.93 L27.61,43.07 L43.07,27.61 Z" />
+    <path android:fillColor="#F7F3EB" android:pathData="M54.00,36.32 L69.64,69.64 L62.70,69.64 L54.00,47.34 L45.30,69.64 L38.36,69.64 Z" />
 </vector>

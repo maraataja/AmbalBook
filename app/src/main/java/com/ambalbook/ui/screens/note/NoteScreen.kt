@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -72,6 +73,7 @@ import com.ambalbook.ui.components.NormBar
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.components.staggeredEnter
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.fmt
 import com.ambalbook.util.roman
@@ -118,7 +120,7 @@ fun NoteScreen(
         if (fromIdx >= 0 && toIdx >= 0) local = local.toMutableList().apply { add(toIdx, removeAt(fromIdx)) }
     }
 
-    Box(Modifier.fillMaxSize().background(Ambal.Graphite)) {
+    Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -127,7 +129,7 @@ fun NoteScreen(
             item(key = "header") { NoteHeader(vm, note?.title.orEmpty(), onBack) }
             if (local.isEmpty()) item(key = "empty") {
                 EmptyState(
-                    "Чистый свиток",
+                    "Пустая заметка",
                     "Добавьте текст, фото, таблицу — или специальные блоки: упражнения, еду, замеры.",
                 )
             }
@@ -179,11 +181,10 @@ private fun NoteHeader(vm: NoteViewModel, title: String, onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconSquare(Icons.AutoMirrored.Filled.ArrowBack, onBack, size = 36.dp)
             Spacer(Modifier.weight(1f))
-            Text("ANNO ${roman(date.year)}", style = MaterialTheme.typography.labelMedium, color = Ambal.Steel)
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(roman(date.dayOfMonth), style = MaterialTheme.typography.displayLarge)
+            Text(date.dayOfMonth.toString(), style = NumberStyle.copy(fontSize = 56.sp, color = Ambal.Marble, lineHeight = 56.sp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.padding(bottom = 8.dp)) {
                 Text(date.format(DateTimeFormatter.ofPattern("MMMM", RU)).uppercase(RU), style = MaterialTheme.typography.titleMedium)
@@ -197,7 +198,7 @@ private fun NoteHeader(vm: NoteViewModel, title: String, onBack: () -> Unit) {
             numeric = false,
             placeholder = "Название дня — например, «День ног»",
             align = TextAlign.Start,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontSize = 20.sp,
         )
         Spacer(Modifier.height(8.dp))
@@ -244,16 +245,15 @@ private fun BlockFrame(
     val special = block.entity.type in setOf(BlockType.EXERCISE, BlockType.FOOD, BlockType.MEASURE, BlockType.STEPS)
     Column(
         modifier.fillMaxWidth()
+            .clip(Cut.M)
             .background(Ambal.Graphite2)
-            .border(1.dp, if (special) Ambal.Iron else Ambal.Graphite4)
             .animateContentSize()
     ) {
         Row(
             Modifier.fillMaxWidth().background(if (special) Ambal.Graphite3 else Ambal.Graphite2).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(roman(index + 1), style = MaterialTheme.typography.labelMedium, color = Ambal.Steel, modifier = Modifier.width(30.dp))
-            Icon(block.entity.type.icon(), null, tint = Ambal.Ash, modifier = Modifier.size(14.dp))
+                        Icon(block.entity.type.icon(), null, tint = Ambal.Ash, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(8.dp))
             Text(block.entity.type.title.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Ash, modifier = Modifier.weight(1f))
             Box(handle.size(36.dp), contentAlignment = Alignment.Center) {
@@ -295,7 +295,7 @@ private fun AddBlockSheet(onDismiss: () -> Unit, onPick: (BlockType) -> Unit) {
     AmbalSheet(onDismiss, "Новый блок") {
         val groups = listOf(
             "Записи" to listOf(BlockType.TEXT, BlockType.HEADING, BlockType.PHOTOS, BlockType.TABLE, BlockType.CHECKLIST, BlockType.BULLETS),
-            "Арена" to listOf(BlockType.EXERCISE, BlockType.FOOD, BlockType.MEASURE),
+            "Трекинг" to listOf(BlockType.EXERCISE, BlockType.FOOD, BlockType.MEASURE),
         )
         var i = 0
         groups.forEach { (title, types) ->
@@ -310,7 +310,7 @@ private fun AddBlockSheet(onDismiss: () -> Unit, onPick: (BlockType) -> Unit) {
                 types.forEach { t ->
                     Column(
                         Modifier.weight(1f).staggeredEnter(i++, 30)
-                            .background(Ambal.Graphite3).border(1.dp, Ambal.Graphite4)
+                            .background(Ambal.Graphite3, Cut.M)
                             .pressable({ onPick(t) }).padding(vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

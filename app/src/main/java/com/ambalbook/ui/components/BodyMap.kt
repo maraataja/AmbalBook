@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.ambalbook.domain.LoadStatus
@@ -34,7 +35,7 @@ import com.ambalbook.domain.model.Muscle
 import com.ambalbook.ui.theme.Ambal
 
 /**
- * «Карта гладиатора»: угловатый силуэт из полигонов (вид спереди и сзади).
+ * Карта нагрузки: угловатый силуэт из полигонов (вид спереди и сзади).
  * Заливка — доля от верхней границы нормы подходов; перегруз — штриховка, недогруз — пунктирный контур.
  */
 private typealias Poly = List<Pair<Float, Float>>
@@ -133,7 +134,7 @@ fun BodyMap(
                         Canvas(Modifier.matchParentSize()) {
                             val sx = size.width / W
                             val sy = size.height / H
-                            NEUTRAL.forEach { p -> drawPath(p.path(sx, sy, 0f), Ambal.Graphite4) }
+                            NEUTRAL.forEach { p -> drawPath(p.path(sx, sy, 0f), Ambal.Iron) }
                             map.forEach { (muscle, polys) ->
                                 val stat = byMuscle[muscle]
                                 polys.forEach { p -> drawMuscle(p.path(sx, sy, 0f), stat, muscle == selected, appear.value) }
@@ -153,20 +154,21 @@ private fun DrawScope.drawMuscle(path: Path, stat: MuscleStat?, selected: Boolea
     // база
     drawPath(path, Ambal.Graphite3)
     if (status != LoadStatus.NONE) {
-        drawPath(path, Ambal.Marble.copy(alpha = 0.12f + 0.78f * intensity))
+        drawPath(path, Ambal.Bronze.copy(alpha = 0.18f + 0.82f * intensity))
     }
     if (status == LoadStatus.HIGH) {
-        // штриховка перегруза
+        // перегруз — кровь на бронзе: красная заливка со штриховкой
+        drawPath(path, Ambal.Red)
         clipPath(path) {
             var x = -size.height
             while (x < size.width) {
-                drawLine(Ambal.Graphite, Offset(x, size.height), Offset(x + size.height, 0f), 2.dp.toPx())
+                drawLine(Ambal.RedDark, Offset(x, size.height), Offset(x + size.height, 0f), 2.dp.toPx())
                 x += 7.dp.toPx()
             }
         }
     }
     val outline = when {
-        selected -> Ambal.White
+        selected -> Ambal.BronzeLight
         status == LoadStatus.LOW || status == LoadStatus.NONE -> Ambal.Steel
         else -> Ambal.Graphite
     }
@@ -184,9 +186,9 @@ private fun DrawScope.drawMuscle(path: Path, stat: MuscleStat?, selected: Boolea
 fun BodyMapLegend() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         LegendItem("нет", Ambal.Graphite3, dashed = true)
-        LegendItem("мало", Ambal.Marble.copy(alpha = 0.3f), dashed = true)
-        LegendItem("норма", Ambal.Marble.copy(alpha = 0.8f))
-        LegendItem("перегруз", Ambal.Marble, hatched = true)
+        LegendItem("мало", Ambal.Bronze.copy(alpha = 0.35f), dashed = true)
+        LegendItem("норма", Ambal.Bronze.copy(alpha = 0.9f))
+        LegendItem("перегруз", Ambal.Red, hatched = true)
     }
 }
 
@@ -195,10 +197,10 @@ private fun LegendItem(text: String, color: Color, dashed: Boolean = false, hatc
     Row(verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(12.dp)) {
             drawRect(color)
-            if (hatched) {
+            if (hatched) clipRect {
                 var x = -size.height
                 while (x < size.width) {
-                    drawLine(Ambal.Graphite, Offset(x, size.height), Offset(x + size.height, 0f), 1.5.dp.toPx())
+                    drawLine(Ambal.RedDark, Offset(x, size.height), Offset(x + size.height, 0f), 1.5.dp.toPx())
                     x += 4.dp.toPx()
                 }
             }

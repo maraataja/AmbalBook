@@ -52,10 +52,12 @@ import com.ambalbook.ui.components.ExercisePickerSheet
 import com.ambalbook.ui.components.IconSquare
 import com.ambalbook.ui.components.ScreenTop
 import com.ambalbook.ui.components.SectionHeader
-import com.ambalbook.ui.components.cornerMarks
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.components.staggeredEnter
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
+import com.ambalbook.ui.theme.NumberStyle
+import androidx.compose.ui.unit.sp
 import com.ambalbook.util.RU
 import com.ambalbook.util.roman
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -88,6 +90,7 @@ fun WorkoutsScreen(
     openExercise: (Long) -> Unit,
     openProgram: (Long) -> Unit,
     openSettings: () -> Unit,
+    embedded: Boolean = false,
     vm: WorkoutsViewModel = hiltViewModel(),
 ) {
     val programs by vm.programList.collectAsStateWithLifecycle()
@@ -99,9 +102,9 @@ fun WorkoutsScreen(
     var newExercise by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LazyColumn(Modifier.fillMaxSize().background(Ambal.Graphite), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            ScreenTop("Мои тренировки", overline = "Ludus · школа гладиаторов") {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (!embedded) item {
+            ScreenTop("Мои тренировки") {
                 IconSquare(Icons.Default.NotificationsActive, openSettings, contentDescription = "Напоминания")
             }
         }
@@ -120,11 +123,11 @@ fun WorkoutsScreen(
             val list = items[p.id].orEmpty()
             Row(
                 Modifier.padding(horizontal = 20.dp, vertical = 4.dp).fillMaxWidth().staggeredEnter(i).animateItem()
-                    .background(Ambal.Graphite2).border(1.dp, Ambal.Graphite4).cornerMarks(Ambal.Iron, 6.dp, 1.dp)
+                    .background(Ambal.Graphite2, Cut.M)
                     .pressable({ openProgram(p.id) }).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(roman(i + 1), style = MaterialTheme.typography.headlineMedium, color = Ambal.Steel, modifier = Modifier.width(56.dp))
+                Text((i + 1).toString(), style = NumberStyle.copy(fontSize = 26.sp, color = Ambal.Bronze), modifier = Modifier.width(44.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.name.uppercase(RU), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -137,11 +140,11 @@ fun WorkoutsScreen(
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 16.dp)) {
-                SectionHeader("Арсенал упражнений", numeral = 2) {
+                SectionHeader("Упражнения", numeral = 2) {
                     IconSquare(Icons.Default.Add, { newExercise = true }, size = 32.dp)
                 }
                 if (exercises.isEmpty()) EmptyState(
-                    "Арсенал пуст",
+                    "Упражнений пока нет",
                     "Добавьте упражнения, которые делаете. Нейросеть расскажет, какие мышцы они нагружают и сколько подходов нужно.",
                 )
             }
@@ -167,7 +170,7 @@ fun WorkoutsScreen(
                     )
                 }
                 Box(Modifier.size(36.dp).clickable { vm.toggleFavorite(e) }, contentAlignment = Alignment.Center) {
-                    Icon(if (e.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, null, tint = if (e.isFavorite) Ambal.Marble else Ambal.Steel)
+                    Icon(if (e.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, null, tint = if (e.isFavorite) Ambal.Bronze else Ambal.Steel)
                 }
             }
             Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(Ambal.Graphite3))

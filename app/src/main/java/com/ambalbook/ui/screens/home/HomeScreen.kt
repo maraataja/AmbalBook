@@ -1,10 +1,5 @@
 package com.ambalbook.ui.screens.home
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -37,13 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.ListAlt
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,14 +45,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,35 +73,32 @@ import com.ambalbook.domain.model.ExerciseKind
 import com.ambalbook.domain.model.FoodUnit
 import com.ambalbook.service.steps.WalkTracker
 import com.ambalbook.ui.components.AmbalButton
-import com.ambalbook.ui.components.AmbalSheet
-import com.ambalbook.ui.components.AmbalTextField
+import com.ambalbook.ui.components.AspisGauge
 import com.ambalbook.ui.components.ButtonKind
+import com.ambalbook.ui.components.Chevron
 import com.ambalbook.ui.components.EmptyState
-import com.ambalbook.ui.components.ExercisePickerSheet
 import com.ambalbook.ui.components.ExerciseValues
-import com.ambalbook.ui.components.FoodPickerSheet
 import com.ambalbook.ui.components.IconSquare
 import com.ambalbook.ui.components.MeanderDivider
-import com.ambalbook.ui.components.MeasurePickerSheet
 import com.ambalbook.ui.components.NormBar
 import com.ambalbook.ui.components.Plate
 import com.ambalbook.ui.components.SectionHeader
-import com.ambalbook.ui.components.SquareGauge
 import com.ambalbook.ui.components.StatCell
-import com.ambalbook.ui.components.cornerMarks
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.components.staggeredEnter
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.RU
 import com.ambalbook.util.fmt
-import com.ambalbook.util.roman
-import com.ambalbook.util.today
 import com.ambalbook.util.toDate
+import com.ambalbook.util.today
 import com.ambalbook.util.weekday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
@@ -132,7 +116,7 @@ class HomeViewModel @Inject constructor(
     tracker: WalkTracker,
 ) : ViewModel() {
     private val day = today()
-    private fun <T> kotlinx.coroutines.flow.Flow<T>.state(i: T) = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), i)
+    private fun <T> Flow<T>.state(i: T) = stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), i)
 
     val profile = profileRepo.profile.state(null)
     val target = profileRepo.latestTarget.state(null)
@@ -146,31 +130,47 @@ class HomeViewModel @Inject constructor(
     val programList = programs.programs.state(emptyList())
     val aiAvailable get() = foods.aiAvailable
 
+    /** «Фаланга» — сколько дней подряд (по сегодня или вчера) в дневнике есть записи. */
+    val streak = journal.summaries.map { list ->
+        val days = list.filter { it.blocks > 0 }.map { it.epochDay }.toSet()
+        var d = today()
+        if (d !in days) d -= 1
+        var n = 0
+        while (d in days) { n++; d-- }
+        n
+    }.state(0)
+
+    // Запись всегда идёт в «сегодня» на момент действия — ViewModel может пережить полночь.
     suspend fun resolve(text: String) = foods.resolve(text)
-    fun addFood(f: FoodEntity, a: Double, u: FoodUnit) = viewModelScope.launch { foods.addToDay(day, f, a, u) }
-    fun addDrafts(d: List<FoodDraft>) = viewModelScope.launch { d.forEach { foods.addToDay(day, it.food, it.amount, it.unit) } }
+    fun addFood(f: FoodEntity, a: Double, u: FoodUnit) = viewModelScope.launch { foods.addToDay(today(), f, a, u) }
+    fun addDrafts(d: List<FoodDraft>) = viewModelScope.launch { d.forEach { foods.addToDay(today(), it.food, it.amount, it.unit) } }
 
     suspend fun createExercise(name: String, kind: ExerciseKind) = exercises.getOrCreate(name, kind)
     suspend fun lastValues(e: ExerciseEntity) = exercises.lastLogFor(e.id)?.let {
         ExerciseValues(it.sets, it.reps, it.weightKg, it.durationMin, it.distanceKm)
     }
     fun addExercise(e: ExerciseEntity, v: ExerciseValues?) = viewModelScope.launch {
-        exercises.addToDay(day, e, v?.sets, v?.reps, v?.weightKg, v?.durationMin, v?.distanceKm)
+        exercises.addToDay(today(), e, v?.sets, v?.reps, v?.weightKg, v?.durationMin, v?.distanceKm)
     }
 
     suspend fun lastMeasure(id: Long) = measures.lastValue(id)
     suspend fun createPart(n: String, u: String) = measures.getOrCreatePart(n, u)
-    fun addMeasure(p: BodyPartEntity, v: Double) = viewModelScope.launch { measures.addToDay(day, p, v) }
+    fun addMeasure(p: BodyPartEntity, v: Double) = viewModelScope.launch { measures.addToDay(today(), p, v) }
 
     fun addText(text: String) = viewModelScope.launch {
         val html = text.trim().split("\n").joinToString("") { "<p>${android.text.TextUtils.htmlEncode(it)}</p>" }
-        journal.addBlockToDay(day, BlockType.TEXT, BlockData.Text(html))
+        journal.addBlockToDay(today(), BlockType.TEXT, BlockData.Text(html))
     }
 
-    fun applyProgram(id: Long) = viewModelScope.launch { programs.applyToDay(id, day) }
+    fun applyProgram(id: Long) = viewModelScope.launch { programs.applyToDay(id, today()) }
 }
 
-private enum class Quick { FOOD, EXERCISE, MEASURE, TEXT, PROGRAM }
+private fun greeting(): String = when (java.time.LocalTime.now().hour) {
+    in 5..11 -> "Доброе утро"
+    in 12..17 -> "Добрый день"
+    in 18..22 -> "Добрый вечер"
+    else -> "Доброй ночи"
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -187,61 +187,52 @@ fun HomeScreen(
     val ex by vm.exerciseLogs.collectAsStateWithLifecycle()
     val steps by vm.stepLogs.collectAsStateWithLifecycle()
     val walk by vm.walk.collectAsStateWithLifecycle()
+    val streak by vm.streak.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<Quick?>(null) }
-
-    val permissions = buildList {
-        add(Manifest.permission.ACTIVITY_RECOGNITION)
-        if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-    }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res[Manifest.permission.ACTIVITY_RECOGNITION] == true) WalkTracker.start(context)
-    }
-    fun startWalk() {
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
-        if (granted) WalkTracker.start(context) else launcher.launch(permissions.toTypedArray())
-    }
+    val startWalk = rememberWalkStarter()
 
     val date = today().toDate()
-    Column(Modifier.fillMaxSize().background(Ambal.Graphite).verticalScroll(rememberScrollState())) {
-        // Шапка
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        // ── Шапка: дата и приветствие ──
         Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp).padding(top = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "${date.weekday()} · ${roman(date.dayOfMonth)} ${date.format(DateTimeFormatter.ofPattern("MMMM", RU))}".uppercase(RU),
-                        style = MaterialTheme.typography.labelSmall, color = Ambal.Ash,
+                        "${date.weekday()}, ${date.dayOfMonth} ${date.format(DateTimeFormatter.ofPattern("MMMM", RU))}".uppercase(RU),
+                        style = MaterialTheme.typography.labelMedium, color = Ambal.Bronze,
                     )
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        "AVE" + (profile?.name?.takeIf { it.isNotBlank() }?.let { ", ${it.uppercase(RU)}" } ?: ""),
-                        style = MaterialTheme.typography.displaySmall,
+                        (greeting() + (profile?.name?.takeIf { it.isNotBlank() }?.let { ", $it" } ?: "")).uppercase(RU),
+                        style = MaterialTheme.typography.headlineLarge, maxLines = 2,
                     )
                 }
                 IconSquare(Icons.Default.Settings, openSettings)
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
             MeanderDivider()
         }
 
-        // Табло дня
+        // ── Итоги дня ──
         val kcal = food.sumOf { it.log.kcal }
         val p = food.sumOf { it.log.protein }
         val f = food.sumOf { it.log.fat }
         val c = food.sumOf { it.log.carbs }
         val weight = profile?.weightKg ?: 70.0
         val burned = ex.sumOf { ExerciseMath.kcal(it.exercise.met, weight, it.log.sets, it.log.durationMin) } + steps.sumOf { it.kcal }
-        Plate(Modifier.padding(20.dp).staggeredEnter(0), marks = true, onClick = openStats) {
+        Plate(Modifier.padding(horizontal = 20.dp, vertical = 16.dp).staggeredEnter(1), marks = true, onClick = openStats) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SquareGauge(
+                AspisGauge(
                     progress = target?.let { (kcal / it.kcal).toFloat() } ?: 0f,
-                    modifier = Modifier.size(132.dp),
+                    modifier = Modifier.size(150.dp),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(kcal.fmt(0), style = NumberStyle.copy(fontSize = 34.sp, color = Ambal.Marble))
-                        Text("ИЗ ${target?.kcal ?: "—"}", style = MaterialTheme.typography.labelSmall, color = Ambal.Ash)
-                        Text("ККАЛ", style = MaterialTheme.typography.labelSmall, color = Ambal.Steel)
+                        Text(kcal.fmt(0), style = NumberStyle.copy(fontSize = 40.sp, color = Ambal.Marble, lineHeight = 40.sp))
+                        Text("из ${target?.kcal ?: "—"}", style = MaterialTheme.typography.labelSmall, color = Ambal.Bronze)
+                        Text("ккал", style = MaterialTheme.typography.labelSmall, color = Ambal.Steel)
                     }
                 }
-                Spacer(Modifier.width(18.dp))
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     MacroRow("Белки", p, target?.protein)
                     MacroRow("Жиры", f, target?.fat)
@@ -257,48 +248,41 @@ fun HomeScreen(
             }
         }
 
-        // Прогулка
+        // ── Серия дней с записями ──
+        StreakBar(streak, Modifier.padding(horizontal = 20.dp).staggeredEnter(2))
+
+        // ── Прогулка ──
         AnimatedVisibility(walk.running, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             WalkCard(walk.steps, walk.startedAt, walk.sensorAvailable, profile?.heightCm ?: 175.0) {
                 WalkTracker.finish(context)
             }
         }
 
-        // Конструктор
+        // ── Конструктор ──
         Column(Modifier.padding(horizontal = 20.dp)) {
-            SectionHeader("Конструктор", numeral = 1)
-            Text(
-                "Запишите в пару касаний — всё попадёт в сегодняшнюю заметку.",
-                style = MaterialTheme.typography.bodySmall, color = Ambal.Ash,
-            )
-            Spacer(Modifier.height(12.dp))
-            val tiles = listOf(
-                Triple("Еда", Icons.Default.Restaurant) { sheet = Quick.FOOD },
-                Triple("Упражнение", Icons.Default.FitnessCenter) { sheet = Quick.EXERCISE },
-                Triple(if (walk.running) "Идёт прогулка" else "Прогулка", Icons.Default.DirectionsWalk) {
-                    if (!walk.running) startWalk()
-                },
-                Triple("Замер", Icons.Default.Straighten) { sheet = Quick.MEASURE },
-                Triple("Запись", Icons.AutoMirrored.Filled.Notes) { sheet = Quick.TEXT },
-                Triple("Программа", Icons.Default.ListAlt) { sheet = Quick.PROGRAM },
-            )
+            SectionHeader("Быстрая запись")
             FlowRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 maxItemsInEachRow = 3,
             ) {
-                tiles.forEachIndexed { i, (label, icon, action) ->
-                    Tile(label, icon, i, Modifier.weight(1f), action)
+                QuickAction.entries.forEachIndexed { i, a ->
+                    val label = if (a == QuickAction.WALK && walk.running) "Идёт прогулка" else a.title
+                    Tile(label, a.icon, i, Modifier.weight(1f)) {
+                        when (val q = a.quick) {
+                            null -> if (!walk.running) startWalk()
+                            else -> sheet = q
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
             AmbalButton("Открыть заметку дня", { openNote(today()) }, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Filled.ArrowForward, kind = ButtonKind.Outline)
 
-            // Записано сегодня
-            SectionHeader("Сегодня на арене", numeral = 2, modifier = Modifier.padding(top = 12.dp))
+            SectionHeader("Сегодня", modifier = Modifier.padding(top = 12.dp))
             if (food.isEmpty() && ex.isEmpty() && steps.isEmpty()) {
-                EmptyState("Пока тихо", "Начните день: запишите завтрак или первую тренировку.")
+                EmptyState("Пока нет записей", "Добавьте приём пищи или тренировку.")
             } else {
                 ex.groupBy { it.exercise.id }.values.forEach { group ->
                     val e = group.first().exercise
@@ -317,63 +301,42 @@ fun HomeScreen(
         }
     }
 
-    when (sheet) {
-        Quick.FOOD -> {
-            val foods by vm.foodList.collectAsStateWithLifecycle()
-            FoodPickerSheet(
-                foods, vm.aiAvailable, { sheet = null },
-                resolve = { vm.resolve(it) },
-                onPick = { fd, a, u -> sheet = null; vm.addFood(fd, a, u) },
-                onConfirmDrafts = { sheet = null; vm.addDrafts(it) },
+    QuickAddHost(vm, sheet) { sheet = null }
+}
+
+@Composable
+private fun StreakBar(streak: Int, modifier: Modifier) {
+    Row(
+        modifier.fillMaxWidth().background(Ambal.Graphite2, Cut.L).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Серия".uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Ash)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                if (streak == 0) "Сделайте запись сегодня, чтобы начать серию" else "$streak ${dayWord(streak)} подряд с записями",
+                style = MaterialTheme.typography.bodyMedium, color = Ambal.Marble,
             )
-        }
-        Quick.EXERCISE -> {
-            val list by vm.exerciseList.collectAsStateWithLifecycle()
-            ExercisePickerSheet(
-                list, { sheet = null }, askValues = true,
-                lastValues = { vm.lastValues(it) },
-                onCreate = { n, k -> vm.createExercise(n, k) },
-                onPick = { e, v -> sheet = null; vm.addExercise(e, v) },
-            )
-        }
-        Quick.MEASURE -> {
-            val parts by vm.parts.collectAsStateWithLifecycle()
-            MeasurePickerSheet(
-                parts, { sheet = null },
-                lastValue = { vm.lastMeasure(it) },
-                onCreatePart = { n, u -> vm.createPart(n, u) },
-                onAdd = { pp, v -> sheet = null; vm.addMeasure(pp, v) },
-            )
-        }
-        Quick.TEXT -> {
-            var text by remember { mutableStateOf("") }
-            AmbalSheet({ sheet = null }, "Запись") {
-                AmbalTextField(text, { text = it }, "Мысли, самочувствие, планы", singleLine = false, minLines = 4)
-                Spacer(Modifier.height(12.dp))
-                AmbalButton("Записать", { vm.addText(text); sheet = null }, Modifier.fillMaxWidth(), enabled = text.isNotBlank())
-            }
-        }
-        Quick.PROGRAM -> {
-            val programs by vm.programList.collectAsStateWithLifecycle()
-            AmbalSheet({ sheet = null }, "Программа на сегодня") {
-                if (programs.isEmpty()) Text(
-                    "Создайте программу во вкладке «Тренировки» — и вносите её в день одним касанием.",
-                    color = Ambal.Ash, style = MaterialTheme.typography.bodyMedium,
-                )
-                programs.forEachIndexed { i, pr ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Ambal.Graphite3)
-                            .pressable({ vm.applyProgram(pr.id); sheet = null }).padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(roman(i + 1), style = MaterialTheme.typography.headlineSmall, color = Ambal.Steel, modifier = Modifier.width(48.dp))
-                        Text(pr.name.uppercase(RU), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Ambal.Ash)
-                    }
+            Spacer(Modifier.height(10.dp))
+            // последние 7 дней: заполненные отрезки — дни серии
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(7) { i ->
+                    Box(Modifier.weight(1f).height(4.dp).background(if (i < streak) Ambal.Bronze else Ambal.Graphite4))
                 }
             }
         }
-        null -> Unit
+        Spacer(Modifier.width(18.dp))
+        Text(streak.toString(), style = NumberStyle.copy(fontSize = 34.sp, color = if (streak > 0) Ambal.Bronze else Ambal.Steel))
+    }
+}
+
+private fun dayWord(n: Int): String {
+    val m10 = n % 10
+    val m100 = n % 100
+    return when {
+        m10 == 1 && m100 != 11 -> "день"
+        m10 in 2..4 && m100 !in 12..14 -> "дня"
+        else -> "дней"
     }
 }
 
@@ -382,25 +345,25 @@ private fun MacroRow(label: String, value: Double, target: Int?) {
     Column {
         Row {
             Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Ash, modifier = Modifier.weight(1f))
-            Text("${value.fmt(0)}${target?.let { " / $it" } ?: ""} г", style = NumberStyle.copy(fontSize = 12.sp, color = Ambal.Stone))
+            Text("${value.fmt(0)}${target?.let { " / $it" } ?: ""} г", style = NumberStyle.copy(fontSize = 13.sp, color = Ambal.Stone))
         }
         Spacer(Modifier.height(4.dp))
-        NormBar(if (target != null && target > 0) (value / target).toFloat() else 0f, height = 5.dp)
+        NormBar(if (target != null && target > 0) (value / target).toFloat() else 0f, height = 6.dp)
     }
 }
 
 @Composable
 private fun Tile(label: String, icon: ImageVector, index: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.aspectRatio(1f).staggeredEnter(index + 1)
-            .background(Ambal.Graphite2).border(1.dp, Ambal.Graphite4)
-            .cornerMarks(Ambal.Iron, 6.dp, 1.dp)
+        modifier.aspectRatio(1.05f).staggeredEnter(index + 2)
+            .background(Ambal.Graphite2, Cut.M)
             .pressable(onClick).padding(12.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Text(roman(index + 1), style = MaterialTheme.typography.labelSmall, color = Ambal.Steel)
-        Icon(icon, null, tint = Ambal.Marble, modifier = Modifier.size(26.dp).align(Alignment.CenterHorizontally))
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Icon(icon, null, tint = Ambal.Bronze, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = Ambal.Marble, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 
@@ -411,31 +374,31 @@ private fun WalkCard(steps: Int, startedAt: Long, sensor: Boolean, heightCm: Dou
     val pulse = rememberInfiniteTransition(label = "walk")
     val a by pulse.animateFloat(0.25f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
     val elapsed = ((now - startedAt) / 1000).coerceAtLeast(0)
-    Plate(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), background = Ambal.Marble, border = Ambal.Marble) {
+    Plate(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), background = Ambal.Red) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(10.dp).graphicsLayer { alpha = a }) { drawRect(Ambal.Graphite) }
+            Canvas(Modifier.size(10.dp).graphicsLayer { alpha = a }) { drawCircle(Ambal.BronzeLight) }
             Spacer(Modifier.width(8.dp))
-            Text("ПРОГУЛКА ИДЁТ", style = MaterialTheme.typography.labelMedium, color = Ambal.Graphite, modifier = Modifier.weight(1f))
-            Text("%02d:%02d:%02d".format(elapsed / 3600, elapsed / 60 % 60, elapsed % 60), style = NumberStyle.copy(fontSize = 16.sp, color = Ambal.Graphite))
+            Text("ПРОГУЛКА", style = MaterialTheme.typography.labelMedium, color = Ambal.BronzeLight, modifier = Modifier.weight(1f))
+            Text("%02d:%02d:%02d".format(elapsed / 3600, elapsed / 60 % 60, elapsed % 60), style = NumberStyle.copy(fontSize = 16.sp, color = Ambal.White))
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(steps.toString(), style = NumberStyle.copy(fontSize = 64.sp, color = Ambal.Graphite, lineHeight = 64.sp))
+            Text(steps.toString(), style = NumberStyle.copy(fontSize = 64.sp, color = Ambal.White, lineHeight = 64.sp))
             Spacer(Modifier.width(8.dp))
-            Text("ШАГОВ · ${ExerciseMath.stepsKm(steps, heightCm).fmt(2)} КМ", style = MaterialTheme.typography.labelMedium, color = Ambal.Iron, modifier = Modifier.padding(bottom = 10.dp))
+            Text("ШАГОВ · ${ExerciseMath.stepsKm(steps, heightCm).fmt(2)} КМ", style = MaterialTheme.typography.labelMedium, color = Ambal.Marble, modifier = Modifier.padding(bottom = 10.dp))
         }
-        if (!sensor) Text("На устройстве нет датчика шагов.", color = Ambal.Iron, style = MaterialTheme.typography.bodySmall)
+        if (!sensor) Text("На устройстве нет датчика шагов.", color = Ambal.Marble, style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
         Box(
-            Modifier.fillMaxWidth().background(Ambal.Graphite).pressable(onFinish).padding(14.dp),
+            Modifier.fillMaxWidth().background(Ambal.Graphite, Cut.S).pressable(onFinish).padding(14.dp),
             contentAlignment = Alignment.Center,
-        ) { Text("ЗАВЕРШИТЬ ПРОГУЛКУ", style = MaterialTheme.typography.labelLarge, color = Ambal.Marble) }
+        ) { Text("ЗАВЕРШИТЬ ПРОГУЛКУ", style = MaterialTheme.typography.labelLarge, color = Ambal.BronzeLight) }
     }
 }
 
 @Composable
 private fun FeedRow(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(6.dp)) { drawRect(Ambal.Stone, topLeft = Offset.Zero) }
+        Chevron(Modifier.size(width = 7.dp, height = 10.dp), Ambal.Bronze)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)

@@ -51,10 +51,10 @@ import com.ambalbook.ui.components.EmptyState
 import com.ambalbook.ui.components.IconSquare
 import com.ambalbook.ui.components.NormBar
 import com.ambalbook.ui.components.ScreenTop
-import com.ambalbook.ui.components.cornerMarks
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.components.staggeredEnter
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.RU
 import com.ambalbook.util.fmt
@@ -89,9 +89,9 @@ fun JournalScreen(openNote: (Long) -> Unit, vm: JournalViewModel = hiltViewModel
     var picker by remember { mutableStateOf(false) }
     val filled = remember(ui.notes) { ui.notes.map { it.epochDay }.toSet() }
 
-    LazyColumn(Modifier.fillMaxSize().background(Ambal.Graphite), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            ScreenTop("Дневник", overline = "Liber dierum · книга дней") {
+            ScreenTop("Дневник") {
                 IconSquare(Icons.Default.CalendarMonth, { picker = true })
             }
         }
@@ -102,7 +102,7 @@ fun JournalScreen(openNote: (Long) -> Unit, vm: JournalViewModel = hiltViewModel
             }
         }
         if (ui.notes.isEmpty()) item {
-            EmptyState("Свиток пуст", "Создайте первую заметку — тренировка, еда, замеры и мысли дня.")
+            EmptyState("Пока нет заметок", "Создайте первую заметку — тренировка, еда, замеры и мысли дня.")
         }
         itemsIndexed(ui.notes, key = { _, n -> n.id }) { i, n ->
             NoteCard(n, ui.kcalTarget, Modifier.padding(horizontal = 20.dp, vertical = 5.dp).staggeredEnter(i.coerceAtMost(8)).animateItem()) {
@@ -157,17 +157,16 @@ private fun WeekStrip(filled: Set<Long>, openNote: (Long) -> Unit) {
             val has = d in filled
             Column(
                 Modifier.width(48.dp)
-                    .background(if (isToday) Ambal.Marble else Ambal.Graphite2)
-                    .border(1.dp, if (has && !isToday) Ambal.Stone else Ambal.Graphite4)
+                    .background(if (isToday) Ambal.Marble else Ambal.Graphite2, Cut.S)
                     .pressable({ openNote(d) })
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val fg = if (isToday) Ambal.Graphite else Ambal.Marble
-                Text(date.weekdayShort(), style = MaterialTheme.typography.labelSmall, color = if (isToday) Ambal.Iron else Ambal.Ash)
+                Text(date.weekdayShort(), style = MaterialTheme.typography.labelSmall, color = if (isToday) Ambal.Graphite else Ambal.Ash)
                 Text(date.dayOfMonth.toString(), style = NumberStyle.copy(fontSize = 20.sp, color = fg))
                 Spacer(Modifier.height(4.dp))
-                Box(Modifier.size(width = 14.dp, height = 2.dp).background(if (has) fg else androidx.compose.ui.graphics.Color.Transparent))
+                Box(Modifier.size(width = 14.dp, height = 2.dp).background(if (has) (if (isToday) fg else Ambal.Bronze) else androidx.compose.ui.graphics.Color.Transparent))
             }
         }
     }
@@ -177,12 +176,11 @@ private fun WeekStrip(filled: Set<Long>, openNote: (Long) -> Unit) {
 private fun NoteCard(n: NoteSummary, kcalTarget: Int?, modifier: Modifier, onClick: () -> Unit) {
     val date = n.epochDay.toDate()
     Row(
-        modifier.fillMaxWidth().background(Ambal.Graphite2).border(1.dp, Ambal.Graphite4)
-            .cornerMarks(Ambal.Iron, 6.dp, 1.dp).pressable(onClick).padding(16.dp),
+        modifier.fillMaxWidth().background(Ambal.Graphite2, Cut.M).pressable(onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(roman(date.dayOfMonth), style = MaterialTheme.typography.headlineMedium)
+            Text(date.dayOfMonth.toString(), style = NumberStyle.copy(fontSize = 30.sp, color = Ambal.Marble))
             Text(date.format(DateTimeFormatter.ofPattern("LLL", RU)).uppercase(RU), style = MaterialTheme.typography.labelSmall, color = Ambal.Ash)
         }
         Box(Modifier.width(1.dp).height(56.dp).background(Ambal.Graphite4))

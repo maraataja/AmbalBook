@@ -66,6 +66,7 @@ import com.ambalbook.domain.model.AiStatus
 import com.ambalbook.domain.model.ExerciseKind
 import com.ambalbook.domain.model.FoodUnit
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.fmt
 import com.ambalbook.util.normalizeKey
@@ -88,13 +89,13 @@ fun AmbalSheet(
         containerColor = Ambal.Graphite2,
         contentColor = Ambal.Marble,
         dragHandle = {
-            Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 36.dp, height = 3.dp).background(Ambal.Iron))
+            Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 44.dp, height = 3.dp).background(Ambal.Bronze))
         },
     ) {
         Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
-            Text(title.uppercase(), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(4.dp))
-            MeanderDivider(unit = 4.dp)
+            Text(title.uppercase(), style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(6.dp))
+            MeanderDivider()
             Spacer(Modifier.height(14.dp))
             content()
             Spacer(Modifier.height(16.dp))
@@ -105,10 +106,10 @@ fun AmbalSheet(
 @Composable
 fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().border(1.dp, Ambal.Iron).background(Ambal.Graphite).padding(horizontal = 12.dp),
+        modifier.fillMaxWidth().background(Ambal.Graphite3, Cut.M).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Search, null, tint = Ambal.Ash, modifier = Modifier.size(18.dp))
+        Icon(Icons.Default.Search, null, tint = Ambal.Bronze, modifier = Modifier.size(18.dp))
         CellField(
             value, onValueChange, Modifier.weight(1f), numeric = false, placeholder = placeholder,
             align = androidx.compose.ui.text.style.TextAlign.Start,
@@ -133,7 +134,7 @@ private fun PickRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (star) {
-            Icon(Icons.Default.Star, null, tint = Ambal.Stone, modifier = Modifier.size(14.dp))
+            Icon(Icons.Default.Star, null, tint = Ambal.Bronze, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(8.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -300,14 +301,17 @@ private fun ExerciseValuesStep(
 
 @Composable
 fun UnitToggle(unit: FoodUnit, onChange: (FoodUnit) -> Unit, allowPiece: Boolean = true) {
-    Row {
+    // сегментный переключатель: общая дорожка с рамкой, выбранный сегмент — молоко
+    Row(
+        Modifier.background(Ambal.Graphite3, Cut.S).border(1.dp, Ambal.Graphite4, Cut.S).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         FoodUnit.entries.filter { allowPiece || it != FoodUnit.PIECE }.forEach { u ->
             val sel = u == unit
             Box(
-                Modifier.background(if (sel) Ambal.Marble else Color.Transparent)
-                    .border(1.dp, if (sel) Ambal.Marble else Ambal.Iron)
+                Modifier.background(if (sel) Ambal.Marble else Color.Transparent, Cut.XS)
                     .clickable { onChange(u) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
             ) { Text(u.short.uppercase(), style = MaterialTheme.typography.labelMedium, color = if (sel) Ambal.Graphite else Ambal.Stone) }
         }
     }
@@ -371,7 +375,7 @@ fun FoodPickerSheet(
                             Modifier.fillMaxWidth(), icon = Icons.Default.AutoAwesome, enabled = !busy,
                             kind = ButtonKind.Outline,
                         )
-                        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Ambal.Marble, trackColor = Ambal.Graphite4)
+                        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Ambal.Bronze, trackColor = Ambal.Graphite4)
                         error?.let { Text(it, color = Ambal.Stone, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -471,7 +475,7 @@ private fun DraftsStep(
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         var text by remember(d.food.id) { mutableStateOf(d.amount.fmt()) }
-                        Box(Modifier.width(80.dp).border(1.dp, Ambal.Iron)) {
+                        Box(Modifier.width(80.dp).background(Ambal.Graphite3, Cut.S)) {
                             CellField(text, {
                                 text = it
                                 it.toDoubleOrNullLenient()?.let { v ->
@@ -525,7 +529,7 @@ fun MeasurePickerSheet(
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).border(1.dp, Ambal.Iron)) {
+            Box(Modifier.weight(1f).background(Ambal.Graphite3, Cut.S)) {
                 CellField(newName, { newName = it }, numeric = false, placeholder = "Новый участок…", align = androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.padding(horizontal = 8.dp))
             }
             Spacer(Modifier.width(6.dp))

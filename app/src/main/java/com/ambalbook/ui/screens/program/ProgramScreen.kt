@@ -59,6 +59,7 @@ import com.ambalbook.ui.components.ScreenTop
 import com.ambalbook.ui.components.SectionHeader
 import com.ambalbook.ui.navigation.ProgramRoute
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.util.fmt
 import com.ambalbook.util.roman
 import com.ambalbook.util.toDoubleOrNullLenient
@@ -130,9 +131,9 @@ fun ProgramScreen(onBack: () -> Unit, openExercise: (Long) -> Unit, vm: ProgramV
         if (a >= 0 && b >= 0) local = local.toMutableList().apply { add(b, removeAt(a)) }
     }
 
-    LazyColumn(Modifier.fillMaxSize().background(Ambal.Graphite), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
-            ScreenTop(program?.name ?: "Программа", overline = "Программа тренировки", onBack = onBack) {
+            ScreenTop(program?.name ?: "Программа", overline = "Программа", onBack = onBack) {
                 IconSquare(Icons.Default.Delete, { vm.delete(onBack) }, contentDescription = "Удалить")
             }
         }
@@ -142,7 +143,7 @@ fun ProgramScreen(onBack: () -> Unit, openExercise: (Long) -> Unit, vm: ProgramV
                 CellField(
                     name, { name = it; vm.rename(it) }, Modifier.fillMaxWidth(), numeric = false,
                     placeholder = "Название", align = androidx.compose.ui.text.style.TextAlign.Start,
-                    style = MaterialTheme.typography.headlineSmall, fontSize = 20.sp,
+                    style = MaterialTheme.typography.titleLarge, fontSize = 20.sp,
                 )
                 Spacer(Modifier.padding(4.dp))
                 AmbalButton(
@@ -160,8 +161,8 @@ fun ProgramScreen(onBack: () -> Unit, openExercise: (Long) -> Unit, vm: ProgramV
                 val it = row.item
                 val k = row.exercise.kind
                 Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 3.dp).fillMaxWidth().shadow(elev)
-                        .background(Ambal.Graphite2).border(1.dp, Ambal.Graphite4).padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    Modifier.padding(horizontal = 20.dp, vertical = 3.dp).fillMaxWidth().shadow(elev, Cut.M)
+                        .background(Ambal.Graphite2, Cut.M).padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(32.dp).draggableHandle(
@@ -170,7 +171,7 @@ fun ProgramScreen(onBack: () -> Unit, openExercise: (Long) -> Unit, vm: ProgramV
                     ), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.DragIndicator, null, tint = Ambal.Steel, modifier = Modifier.size(18.dp))
                     }
-                    Text(roman(i + 1), style = MaterialTheme.typography.labelMedium, color = Ambal.Ash, modifier = Modifier.width(28.dp))
+                    Text((i + 1).toString(), style = MaterialTheme.typography.labelMedium, color = Ambal.Ash, modifier = Modifier.width(28.dp))
                     Column(Modifier.weight(1f).clickable { openExercise(row.exercise.id) }) {
                         Text(row.exercise.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                         Text(k.title.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Steel)

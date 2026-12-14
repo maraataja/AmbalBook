@@ -85,7 +85,11 @@ class NutritionViewModel @Inject constructor(private val repo: FoodRepository) :
 }
 
 @Composable
-fun NutritionScreen(vm: NutritionViewModel = hiltViewModel()) {
+fun NutritionScreen(
+    embedded: Boolean = false,
+    createSignal: Int = 0,
+    vm: NutritionViewModel = hiltViewModel(),
+) {
     val foods by vm.foods.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     var category by remember { mutableStateOf<FoodCategory?>(null) }
@@ -93,20 +97,21 @@ fun NutritionScreen(vm: NutritionViewModel = hiltViewModel()) {
     var query by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<FoodEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(createSignal) { if (createSignal > 0) creating = true }
 
     val filtered = remember(foods, category, onlyMine, query) {
         val q = normalizeKey(query)
         foods.filter { (category == null || it.category == category) && (!onlyMine || it.isFavorite) && (q.isEmpty() || q in it.nameKey) }
     }
 
-    LazyColumn(Modifier.fillMaxSize().background(Ambal.Graphite), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            ScreenTop("Моё питание", overline = "Cena · рацион гладиатора") {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        if (!embedded) item {
+            ScreenTop("Моё питание") {
                 IconSquare(Icons.Default.Add, { creating = true }, filled = true)
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp).padding(top = 16.dp, bottom = 10.dp)) {
                 Text(
                     "Отметьте звездой то, что едите чаще всего — эти блюда будут первыми в списке при записи.",
                     style = MaterialTheme.typography.bodySmall, color = Ambal.Ash,
@@ -123,7 +128,7 @@ fun NutritionScreen(vm: NutritionViewModel = hiltViewModel()) {
         }
         if (filtered.isEmpty()) item {
             EmptyState(
-                "Рацион пуст",
+                "Список пуст",
                 "Добавьте блюда, сладости и напитки. Для чая и кофе укажите сахар — калории посчитаются сами.",
             ) { AmbalButton("Добавить", { creating = true }, icon = Icons.Default.Add) }
         }
@@ -152,7 +157,7 @@ fun NutritionScreen(vm: NutritionViewModel = hiltViewModel()) {
                     Text("ККАЛ/100", style = MaterialTheme.typography.labelSmall, color = Ambal.Steel)
                 }
                 Box(Modifier.size(40.dp).clickable { vm.toggleFavorite(f) }, contentAlignment = Alignment.Center) {
-                    Icon(if (f.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, null, tint = if (f.isFavorite) Ambal.Marble else Ambal.Steel)
+                    Icon(if (f.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, null, tint = if (f.isFavorite) Ambal.Bronze else Ambal.Steel)
                 }
             }
             Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(Ambal.Graphite3))
@@ -231,7 +236,7 @@ private fun FoodEditSheet(
                 Modifier.fillMaxWidth(), icon = Icons.Default.AutoAwesome, kind = ButtonKind.Outline,
                 enabled = name.isNotBlank() && !busy,
             )
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Ambal.Marble, trackColor = Ambal.Graphite4)
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = Ambal.Bronze, trackColor = Ambal.Graphite4)
             info?.let { Text(it, color = Ambal.Ash, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
             if (!aiAvailable) Text("Ключ GROQ_KEY не задан — поиск только по OpenFoodFacts.", color = Ambal.Steel, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(12.dp))

@@ -1,100 +1,121 @@
 package com.ambalbook.ui.theme
 
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.ambalbook.R
 
-// ── Палитра: графит + мрамор ──────────────────────────────────────────────
+// ── Палитра ───────────────────────────────────────────────────────────────
+// Монохром «графит + молоко». Бронза — прогресс и выделение, красный — главное действие и перебор.
+// Правило выбора: выбранное инвертируется (молоко на графите), бронза только для «сколько сделано»,
+// красный — одна главная кнопка на экране и предупреждения.
+// Имена Graphite*/Iron/Steel/Ash/Stone — ступени шкалы «тёмный → светлый»; Marble — молоко (основной текст).
 object Ambal {
-    val Obsidian = Color(0xFF0D0E0F)
-    val Graphite = Color(0xFF121314)
-    val Graphite2 = Color(0xFF18191B)
-    val Graphite3 = Color(0xFF202124)
-    val Graphite4 = Color(0xFF2A2C2F)
-    val Iron = Color(0xFF3A3C40)
-    val Steel = Color(0xFF5A5D62)
-    val Ash = Color(0xFF8A8D92)
-    val Stone = Color(0xFFB9BBBE)
-    val Marble = Color(0xFFF3F1EC)
-    val White = Color(0xFFFFFFFF)
+    val Ink = Color(0xFF0D0E10)           // тени, самые глубокие провалы
+    val Obsidian = Color(0xFF121315)      // нижняя панель
+    val Graphite = Color(0xFF17181B)      // фон
+    val Graphite2 = Color(0xFF1F2124)     // карточки
+    val Graphite3 = Color(0xFF282A2E)     // приподнятые поверхности, поля ввода
+    val Graphite4 = Color(0xFF35383D)     // разделители, дорожки индикаторов
+    val Iron = Color(0xFF4A4D53)
+    val Steel = Color(0xFF74777D)         // неактивное
+    val Ash = Color(0xFF9E9B95)           // вторичный текст
+    val Stone = Color(0xFFC6C1B8)
+    val Marble = Color(0xFFEAE5DB)        // молоко — основной текст, инверсные плашки
+    val White = Color(0xFFF7F3EB)
+
+    val Bronze = Color(0xFFB08D57)
+    val BronzeDark = Color(0xFF6E5634)
+    val BronzeLight = Color(0xFFD3B07A)
+    val Red = Color(0xFFB3242B)
+    val RedDark = Color(0xFF5E1216)
+    val RedLight = Color(0xFFD8453C)
+}
+
+// ── Форма ─────────────────────────────────────────────────────────────────
+// Фирменный срез: скошены верхний-левый и нижний-правый углы — силуэт клинка/щита.
+object Cut {
+    fun of(size: Dp) = CutCornerShape(topStart = size, bottomEnd = size)
+    val XS = of(4.dp)    // метки, бейджи
+    val S = of(8.dp)     // кнопки, теги, иконки
+    val M = of(12.dp)    // поля, плитки
+    val L = of(16.dp)    // карточки
 }
 
 // ── Шрифты ────────────────────────────────────────────────────────────────
-// Forum — римская антиква с кириллицей (заголовки, «высеченные в камне»).
-// Oswald — узкий спортивный гротеск (цифры, метки, кнопки).
-// Manrope — нейтральный текст.
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private fun variable(res: Int, w: Int) = Font(
-    res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w))
+// Tektur — рубленая гарнитура со скошенными углами: заголовки, кнопки, цифры (узкое начертание).
+// Onest — современный гротеск с хорошей кириллицей: текст и подписи.
+@OptIn(ExperimentalTextApi::class)
+private fun tektur(weight: Int, width: Float) = Font(
+    R.font.tektur, FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.width(width)),
 )
 
-val Forum = FontFamily(Font(R.font.forum, FontWeight.Normal))
-
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Oswald = FontFamily(
-    variable(R.font.oswald, 300), variable(R.font.oswald, 400), variable(R.font.oswald, 500),
-    variable(R.font.oswald, 600), variable(R.font.oswald, 700),
+@OptIn(ExperimentalTextApi::class)
+private fun onest(weight: Int) = Font(
+    R.font.onest, FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Manrope = FontFamily(
-    variable(R.font.manrope, 400), variable(R.font.manrope, 500), variable(R.font.manrope, 600),
-    variable(R.font.manrope, 700), variable(R.font.manrope, 800),
-)
+/** Узкий Tektur — крупные заголовки и табло. */
+val Display = FontFamily(tektur(600, 78f), tektur(700, 78f), tektur(800, 78f), tektur(900, 75f))
+
+/** Tektur нормальной ширины — кнопки, короткие метки. */
+val Tektur = FontFamily(tektur(500, 100f), tektur(600, 100f), tektur(700, 100f), tektur(800, 100f))
+
+val Onest = FontFamily(onest(400), onest(500), onest(600), onest(700))
 
 private val AmbalTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Forum, fontSize = 52.sp, lineHeight = 56.sp, letterSpacing = 0.04.em),
-    displayMedium = TextStyle(fontFamily = Forum, fontSize = 40.sp, lineHeight = 44.sp, letterSpacing = 0.04.em),
-    displaySmall = TextStyle(fontFamily = Forum, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = 0.04.em),
-    headlineLarge = TextStyle(fontFamily = Forum, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = 0.06.em),
-    headlineMedium = TextStyle(fontFamily = Forum, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = 0.06.em),
-    headlineSmall = TextStyle(fontFamily = Forum, fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = 0.06.em),
-    titleLarge = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = 0.08.em),
-    titleMedium = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 20.sp, letterSpacing = 0.1.em),
-    titleSmall = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.12.em),
-    bodyLarge = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = Manrope, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, letterSpacing = 0.16.em),
-    labelMedium = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 0.16.em),
-    labelSmall = TextStyle(fontFamily = Oswald, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 0.2.em),
+    displayLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 60.sp, lineHeight = 58.sp, letterSpacing = 0.01.em),
+    displayMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, lineHeight = 44.sp, letterSpacing = 0.01.em),
+    displaySmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 36.sp, letterSpacing = 0.01.em),
+    headlineLarge = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = 0.01.em),
+    headlineMedium = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 28.sp, letterSpacing = 0.01.em),
+    headlineSmall = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 0.01.em),
+    titleLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
+    titleMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
+    titleSmall = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
+    bodyLarge = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
+    bodyMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = Onest, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(fontFamily = Tektur, fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 0.1.em),
+    labelMedium = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, letterSpacing = 0.08.em),
+    labelSmall = TextStyle(fontFamily = Onest, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 0.1.em),
 )
 
-/** Числа на табло: узкий Oswald с моноширинными цифрами. */
-val NumberStyle = TextStyle(
-    fontFamily = Oswald, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", letterSpacing = 0.02.em,
-)
+/** Рубленая подпись заголовков разделов и вкладок (всегда капсом). */
+val SectionStyle = TextStyle(fontFamily = Tektur, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.08.em)
 
-private val Sharp = RoundedCornerShape(CornerSize(0))
+/** Цифры на табло: узкий Tektur с табличными цифрами. */
+val NumberStyle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
 
-private val AmbalShapes = Shapes(
-    extraSmall = Sharp, small = Sharp, medium = Sharp, large = Sharp, extraLarge = Sharp,
-)
+private val AmbalShapes = Shapes(extraSmall = Cut.XS, small = Cut.S, medium = Cut.M, large = Cut.L, extraLarge = CutCornerShape(topStart = 20.dp, topEnd = 0.dp))
 
 private val Scheme = darkColorScheme(
-    primary = Ambal.Marble,
+    primary = Ambal.Bronze,
     onPrimary = Ambal.Graphite,
-    primaryContainer = Ambal.Graphite4,
+    primaryContainer = Ambal.BronzeDark,
     onPrimaryContainer = Ambal.Marble,
     inversePrimary = Ambal.Graphite,
-    secondary = Ambal.Stone,
-    onSecondary = Ambal.Graphite,
+    secondary = Ambal.Red,
+    onSecondary = Ambal.White,
     secondaryContainer = Ambal.Graphite4,
     onSecondaryContainer = Ambal.Marble,
-    tertiary = Ambal.Ash,
+    tertiary = Ambal.Stone,
     onTertiary = Ambal.Graphite,
     tertiaryContainer = Ambal.Graphite3,
     onTertiaryContainer = Ambal.Marble,
@@ -107,28 +128,23 @@ private val Scheme = darkColorScheme(
     surfaceTint = Color.Transparent,
     inverseSurface = Ambal.Marble,
     inverseOnSurface = Ambal.Graphite,
-    error = Color(0xFFE8E2DA),
-    onError = Ambal.Graphite,
-    errorContainer = Ambal.Graphite4,
+    error = Ambal.RedLight,
+    onError = Ambal.White,
+    errorContainer = Ambal.RedDark,
     onErrorContainer = Ambal.Marble,
-    outline = Ambal.Iron,
-    outlineVariant = Ambal.Graphite4,
-    scrim = Color(0xCC000000),
+    outline = Ambal.Graphite4,
+    outlineVariant = Ambal.Graphite3,
+    scrim = Color(0xD9000000),
     surfaceBright = Ambal.Graphite4,
     surfaceDim = Ambal.Obsidian,
     surfaceContainerLowest = Ambal.Obsidian,
     surfaceContainerLow = Ambal.Graphite2,
     surfaceContainer = Ambal.Graphite2,
-    surfaceContainerHigh = Ambal.Graphite3,
-    surfaceContainerHighest = Ambal.Graphite4,
+    surfaceContainerHigh = Ambal.Graphite2,
+    surfaceContainerHighest = Ambal.Graphite3,
 )
 
 @Composable
 fun AmbalTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = Scheme,
-        typography = AmbalTypography,
-        shapes = AmbalShapes,
-        content = content,
-    )
+    MaterialTheme(colorScheme = Scheme, typography = AmbalTypography, shapes = AmbalShapes, content = content)
 }

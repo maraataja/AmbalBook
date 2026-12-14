@@ -104,7 +104,7 @@ private fun AddRowButton(text: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Add, null, tint = Ambal.Marble, modifier = Modifier.size(16.dp))
+        Icon(Icons.Default.Add, null, tint = Ambal.Bronze, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
         Text(text.uppercase(), style = MaterialTheme.typography.labelMedium)
     }
@@ -113,7 +113,7 @@ private fun AddRowButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun FooterRow(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Ambal.Marble).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(Ambal.Bronze).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         content = content,
@@ -123,7 +123,7 @@ private fun FooterRow(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun FooterStat(label: String, value: String) {
     Column {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.Iron)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ambal.RedDark)
         Text(value, style = NumberStyle.copy(fontSize = 16.sp, color = Ambal.Graphite))
     }
 }
@@ -161,7 +161,7 @@ fun ExerciseBlock(blockId: Long, data: BlockData.Exercise, vm: NoteViewModel, op
             val l = row.log
             val k = e.kind
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(roman(i + 1), style = MaterialTheme.typography.labelMedium, color = Ambal.Ash, modifier = Modifier.width(26.dp))
+                Text((i + 1).toString(), style = MaterialTheme.typography.labelMedium, color = Ambal.Ash, modifier = Modifier.width(26.dp))
                 Column(Modifier.weight(1f).clickable { openExercise(e.id) }) {
                     Text(e.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     when {
@@ -244,7 +244,7 @@ fun FoodBlock(blockId: Long, data: BlockData.Food, vm: NoteViewModel) {
             listOf("Завтрак", "Обед", "Ужин", "Перекус").forEach { m ->
                 Text(
                     m.uppercase(), style = MaterialTheme.typography.labelSmall,
-                    color = if (title == m) Ambal.Marble else Ambal.Steel,
+                    color = if (title == m) Ambal.BronzeLight else Ambal.Steel,
                     modifier = Modifier.clickable { title = m; vm.updateBlock(blockId, BlockData.Food(m)) }.padding(vertical = 4.dp),
                 )
             }
@@ -270,7 +270,7 @@ fun FoodBlock(blockId: Long, data: BlockData.Food, vm: NoteViewModel) {
                     })
                 }
                 Box(
-                    Modifier.width(36.dp).border(1.dp, Ambal.Iron).clickable {
+                    Modifier.width(36.dp).background(Ambal.Graphite3).clickable {
                         val next = FoodUnit.entries[(l.unit.ordinal + 1) % FoodUnit.entries.size]
                         vm.updateFoodLog(l, f, l.amount, next)
                     }.padding(vertical = 6.dp),

@@ -99,7 +99,7 @@ class ReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, AmbalApp.CHANNEL_REMINDERS)
-            .setSmallIcon(R.drawable.ic_stat_notify)
+            .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle(r.label.ifBlank { "Время тренировки" })
             .setContentText(PHRASES.random())
             .setContentIntent(open)
@@ -112,10 +112,9 @@ class ReminderReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_ID = "reminder_id"
         private val PHRASES = listOf(
-            "Арена ждёт. Запиши сегодняшнюю тренировку.",
-            "Sudor et gloria — пот и слава. Пора в зал.",
-            "Гладиатор не пропускает тренировки.",
-            "Ave! Время работать над собой.",
+            "Пора на тренировку.",
+            "Не забудьте записать тренировку в дневник.",
+            "Время тренировки по вашему расписанию.",
         )
     }
 }

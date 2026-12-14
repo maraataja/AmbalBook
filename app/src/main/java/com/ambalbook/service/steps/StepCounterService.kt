@@ -165,7 +165,7 @@ class StepCounterService : LifecycleService(), SensorEventListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, AmbalApp.CHANNEL_WALK)
-            .setSmallIcon(R.drawable.ic_stat_notify)
+            .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("Прогулка · $stepCount шагов")
             .setContentText("Ambal Book считает шаги")
             .setOngoing(true)

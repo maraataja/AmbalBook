@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,10 +74,12 @@ import com.ambalbook.ui.components.ScreenTop
 import com.ambalbook.ui.components.SectionHeader
 import com.ambalbook.ui.components.SelectTag
 import com.ambalbook.ui.components.StatCell
+import com.ambalbook.ui.components.StickyEdge
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.components.staggeredEnter
 import com.ambalbook.ui.theme.Ambal
 import com.ambalbook.ui.theme.NumberStyle
+import com.ambalbook.ui.theme.SectionStyle
 import com.ambalbook.util.fmt
 import com.ambalbook.util.today
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -166,21 +169,22 @@ fun StatsScreen(openExercise: (Long) -> Unit, vm: StatsViewModel = hiltViewModel
     val ui by vm.ui.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Column(Modifier.fillMaxSize().background(Ambal.Graphite)) {
-        ScreenTop("Анализ", overline = "Tabula · статистика и вердикты")
+    Column(Modifier.fillMaxSize()) {
+        ScreenTop("Статистика")
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
             tabs.forEachIndexed { i, t ->
                 val sel = i == tab
                 Column(Modifier.weight(1f).padding(end = 4.dp).pressable({ tab = i })) {
-                    Text(t.uppercase(), style = MaterialTheme.typography.titleSmall, color = if (sel) Ambal.Marble else Ambal.Steel)
+                    Text(t.uppercase(), style = SectionStyle, color = if (sel) Ambal.Marble else Ambal.Steel)
                     Spacer(Modifier.height(6.dp))
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(if (sel) Ambal.Marble else Ambal.Graphite4))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (sel) Ambal.Bronze else Ambal.Graphite4))
                 }
             }
         }
         Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(7, 30, 90).forEach { p -> SelectTag("$p дн", ui.period == p, { vm.period.value = p }) }
         }
+        StickyEdge()
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
@@ -189,7 +193,7 @@ fun StatsScreen(openExercise: (Long) -> Unit, vm: StatsViewModel = hiltViewModel
             },
             label = "statsTab",
         ) { t ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 24.dp)) {
                 when (t) {
                     0 -> NutritionTab(ui)
                     1 -> TrainingTab(ui, vm, openExercise)
@@ -205,22 +209,27 @@ fun StatsScreen(openExercise: (Long) -> Unit, vm: StatsViewModel = hiltViewModel
 @Composable
 fun AdviceCard(a: Advice, index: Int = 0) {
     val bad = a.severity == Severity.BAD
+    // цветная полоса слева: бронза — хорошо, красный — проблема, серый — нейтрально
+    val accent = when (a.severity) {
+        Severity.GOOD -> Ambal.Bronze
+        Severity.BAD -> Ambal.Red
+        Severity.WARN -> Ambal.BronzeDark
+        Severity.INFO -> Ambal.Iron
+    }
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).staggeredEnter(index, 40)
-            .background(if (bad) Ambal.Marble else Ambal.Graphite2)
-            .border(1.dp, if (bad) Ambal.Marble else Ambal.Graphite4)
-            .padding(14.dp),
+            .background(if (bad) Ambal.Red.copy(alpha = 0.16f) else Ambal.Graphite2)
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min),
     ) {
-        val glyph = when (a.severity) { Severity.GOOD -> "✓"; Severity.INFO -> "i"; Severity.WARN -> "!"; Severity.BAD -> "!!" }
-        Box(
-            Modifier.size(26.dp).border(1.dp, if (bad) Ambal.Graphite else Ambal.Stone),
-            contentAlignment = Alignment.Center,
-        ) { Text(glyph, style = MaterialTheme.typography.labelLarge, color = if (bad) Ambal.Graphite else Ambal.Marble) }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(a.title.uppercase(), style = MaterialTheme.typography.titleSmall, color = if (bad) Ambal.Graphite else Ambal.Marble)
-            Spacer(Modifier.height(2.dp))
-            Text(a.text, style = MaterialTheme.typography.bodyMedium, color = if (bad) Ambal.Iron else Ambal.Stone)
+        Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp).weight(1f)) {
+            Text(a.title, style = MaterialTheme.typography.titleSmall, color = if (bad) Ambal.RedLight else Ambal.Marble)
+            Spacer(Modifier.height(4.dp))
+            Text(a.text, style = MaterialTheme.typography.bodyMedium, color = Ambal.Stone)
+        }
+        // лавровая веточка — отметка выполненной цели
+        if (a.severity == Severity.GOOD) {
+            com.ambalbook.ui.components.Laurel(Modifier.padding(end = 12.dp).size(28.dp).align(Alignment.CenterVertically), leavesPerSide = 4)
         }
     }
 }
@@ -230,7 +239,7 @@ fun AdviceCard(a: Advice, index: Int = 0) {
 @Composable
 private fun NutritionTab(ui: StatsUi) {
     val n = ui.nutrition ?: return
-    SectionHeader("Вердикт", numeral = 1)
+    SectionHeader("Итоги", numeral = 1)
     n.advice.forEachIndexed { i, a -> AdviceCard(a, i) }
 
     SectionHeader("Средние за день", numeral = 2, modifier = Modifier.padding(top = 12.dp))
@@ -247,7 +256,7 @@ private fun NutritionTab(ui: StatsUi) {
             Text("РАСПРЕДЕЛЕНИЕ КАЛОРИЙ", style = MaterialTheme.typography.labelSmall, color = Ambal.Ash)
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth().height(22.dp)) {
-                listOf(n.avgProtein * 4 to Ambal.Marble, n.avgFat * 9 to Ambal.Steel, n.avgCarbs * 4 to Ambal.Iron).forEach { (v, c) ->
+                listOf(n.avgProtein * 4 to Ambal.Bronze, n.avgFat * 9 to Ambal.Red, n.avgCarbs * 4 to Ambal.Stone).forEach { (v, c) ->
                     if (v > 0) Box(Modifier.weight(v.toFloat()).height(22.dp).background(c))
                 }
             }
@@ -270,7 +279,7 @@ private fun NutritionTab(ui: StatsUi) {
         MacroStackChart(ui.days, n.days.map { it.protein }, n.days.map { it.fat }, n.days.map { it.carbs })
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LegendDot("белки", Ambal.Marble); LegendDot("жиры", Ambal.Steel); LegendDot("углеводы", Ambal.Iron)
+            LegendDot("белки", Ambal.Bronze); LegendDot("жиры", Ambal.Red); LegendDot("углеводы", Ambal.Stone)
         }
     }
 }
@@ -287,7 +296,7 @@ private fun LegendDot(text: String, color: androidx.compose.ui.graphics.Color) {
 private fun MacroCompare(label: String, value: Double, target: Double?, unit: String) {
     Column(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(label.uppercase(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(label.uppercase(), style = SectionStyle, modifier = Modifier.weight(1f))
             Text(value.fmt(0), style = NumberStyle.copy(fontSize = 20.sp, color = Ambal.Marble))
             Text(" / ${target?.fmt(0) ?: "—"} $unit", style = NumberStyle.copy(fontSize = 13.sp, color = Ambal.Ash))
         }

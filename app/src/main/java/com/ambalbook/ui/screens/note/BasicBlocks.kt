@@ -72,7 +72,8 @@ import com.ambalbook.ui.components.CellField
 import com.ambalbook.ui.components.SelectTag
 import com.ambalbook.ui.components.pressable
 import com.ambalbook.ui.theme.Ambal
-import com.ambalbook.ui.theme.Forum
+import com.ambalbook.ui.theme.Cut
+import com.ambalbook.ui.theme.Display
 import com.ambalbook.util.roman
 import com.mohamedrejeb.richeditor.model.rememberRichTextState
 import com.mohamedrejeb.richeditor.ui.BasicRichTextEditor
@@ -119,14 +120,14 @@ fun TextBlock(id: Long, data: BlockData.Text, onChange: (BlockData) -> Unit) {
             FormatButton(Icons.AutoMirrored.Filled.FormatListBulleted, state.isUnorderedList) { state.toggleUnorderedList() }
             FormatButton(Icons.Default.FormatListNumbered, state.isOrderedList) { state.toggleOrderedList() }
             FormatButton(null, span.fontSize == 22.sp, label = "Aa") {
-                state.toggleSpanStyle(SpanStyle(fontSize = 22.sp, fontFamily = Forum))
+                state.toggleSpanStyle(SpanStyle(fontSize = 22.sp, fontFamily = Display))
             }
         }
         BasicRichTextEditor(
             state = state,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ambal.Marble),
-            cursorBrush = SolidColor(Ambal.Marble),
+            cursorBrush = SolidColor(Ambal.Bronze),
             decorationBox = { inner ->
                 Box {
                     if (state.annotatedString.text.isEmpty()) Text("Пишите…", color = Ambal.Steel, style = MaterialTheme.typography.bodyLarge)
@@ -139,7 +140,7 @@ fun TextBlock(id: Long, data: BlockData.Text, onChange: (BlockData) -> Unit) {
 
 @Composable
 private fun FormatButton(icon: ImageVector?, active: Boolean, label: String? = null, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (active) Ambal.Marble else Color.Transparent, label = "fmt")
+    val bg by animateColorAsState(if (active) Ambal.Bronze else Color.Transparent, label = "fmt")
     Box(
         Modifier.size(34.dp).background(bg).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -160,19 +161,19 @@ fun HeadingBlock(data: BlockData.Heading, onChange: (BlockData) -> Unit) {
         BasicTextField(
             text,
             { text = it; onChange(data.copy(text = it)) },
-            textStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = size, color = Ambal.Marble, lineHeight = size * 1.15f),
+            textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = size, color = Ambal.Marble, lineHeight = size * 1.15f),
             cursorBrush = SolidColor(Ambal.Marble),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
                 Box {
-                    if (text.isEmpty()) Text("Заголовок", style = MaterialTheme.typography.headlineLarge.copy(fontSize = size), color = Ambal.Steel)
+                    if (text.isEmpty()) Text("Заголовок", style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = size), color = Ambal.Steel)
                     inner()
                 }
             },
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (1..3).forEach { l -> SelectTag("H${roman(l)}", data.level == l, { onChange(data.copy(text = text, level = l)) }) }
+            (1..3).forEach { l -> SelectTag("H$l", data.level == l, { onChange(data.copy(text = text, level = l)) }) }
         }
     }
 }
@@ -195,7 +196,7 @@ fun PhotosBlock(data: BlockData.Photos, onAdd: (List<Uri>) -> Unit, onChange: (B
                 Box(Modifier.size(140.dp).animateItem()) {
                     AsyncImage(
                         model = File(path), contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().border(1.dp, Ambal.Iron).clickable { open = path },
+                        modifier = Modifier.fillMaxSize().clickable { open = path },
                     )
                     Box(
                         Modifier.align(Alignment.TopEnd).size(26.dp).background(Ambal.Graphite.copy(alpha = 0.8f))
@@ -209,7 +210,7 @@ fun PhotosBlock(data: BlockData.Photos, onAdd: (List<Uri>) -> Unit, onChange: (B
             }
             item {
                 Column(
-                    Modifier.size(140.dp).border(1.dp, Ambal.Iron).pressable({
+                    Modifier.size(140.dp).background(Ambal.Graphite3, Cut.M).pressable({
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -279,7 +280,7 @@ fun TableBlock(data: BlockData.Table, onChange: (BlockData) -> Unit) {
 @Composable
 fun MiniAction(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
     Row(
-        Modifier.border(1.dp, Ambal.Iron).pressable(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        Modifier.background(Ambal.Graphite3, Cut.XS).pressable(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -294,9 +295,9 @@ fun MiniAction(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
 
 @Composable
 fun SquareCheck(checked: Boolean, onToggle: () -> Unit) {
-    val bg by animateColorAsState(if (checked) Ambal.Marble else Color.Transparent, label = "check")
+    val bg by animateColorAsState(if (checked) Ambal.Bronze else Color.Transparent, label = "check")
     Box(
-        Modifier.size(22.dp).background(bg).border(1.5.dp, if (checked) Ambal.Marble else Ambal.Steel).clickable(onClick = onToggle),
+        Modifier.size(22.dp).background(bg).border(1.5.dp, if (checked) Ambal.Bronze else Ambal.Steel).clickable(onClick = onToggle),
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(checked, enter = fadeIn() + expandVertically()) {
@@ -344,14 +345,14 @@ fun BulletsBlock(data: BlockData.Bullets, onChange: (BlockData) -> Unit) {
     }
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SelectTag("— пункты", !ordered, { commit(o = false) })
-            SelectTag("I. II. III.", ordered, { commit(o = true) })
+            SelectTag("• пункты", !ordered, { commit(o = false) })
+            SelectTag("1. 2. 3.", ordered, { commit(o = true) })
         }
         Spacer(Modifier.height(6.dp))
         items.forEachIndexed { i, item ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (ordered) "${roman(i + 1)}." else "—",
+                    if (ordered) "${i + 1}." else "•",
                     style = MaterialTheme.typography.titleSmall, color = Ambal.Ash, modifier = Modifier.width(44.dp),
                 )
                 CellField(

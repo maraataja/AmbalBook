@@ -67,6 +67,7 @@ import com.ambalbook.ui.components.SectionHeader
 import com.ambalbook.ui.components.SelectTag
 import com.ambalbook.ui.components.StatCell
 import com.ambalbook.ui.theme.Ambal
+import com.ambalbook.ui.theme.Cut
 import com.ambalbook.ui.theme.NumberStyle
 import com.ambalbook.util.fmt
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -102,8 +103,8 @@ fun SettingsScreen(onBack: () -> Unit, editProfile: () -> Unit, vm: SettingsView
     var adding by remember { mutableStateOf(false) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    Column(Modifier.fillMaxSize().background(Ambal.Graphite).verticalScroll(rememberScrollState())) {
-        ScreenTop("Настройки", overline = "Tabularium", onBack = onBack)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        ScreenTop("Настройки", onBack = onBack)
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             SectionHeader("Профиль", numeral = 1) {
                 IconSquare(Icons.Default.Edit, editProfile, size = 32.dp)
@@ -179,7 +180,7 @@ fun SettingsScreen(onBack: () -> Unit, editProfile: () -> Unit, vm: SettingsView
                 }
             }
             Spacer(Modifier.height(24.dp))
-            Text("AMBAL BOOK · SVDOR ET GLORIA", style = MaterialTheme.typography.labelSmall, color = Ambal.Steel, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text("AMBAL BOOK", style = MaterialTheme.typography.labelSmall, color = Ambal.Steel, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -201,7 +202,7 @@ private fun ReminderRow(r: ReminderEntity, onToggle: (Boolean) -> Unit, onDelete
         Switch(
             r.enabled, onToggle,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Ambal.Graphite, checkedTrackColor = Ambal.Marble,
+                checkedThumbColor = Ambal.Marble, checkedTrackColor = Ambal.Red,
                 uncheckedThumbColor = Ambal.Steel, uncheckedTrackColor = Ambal.Graphite3, uncheckedBorderColor = Ambal.Iron,
             ),
         )
@@ -224,8 +225,8 @@ private fun AddReminderSheet(onDismiss: () -> Unit, onAdd: (Int, Int, String, In
             time,
             colors = TimePickerDefaults.colors(
                 clockDialColor = Ambal.Graphite3,
-                selectorColor = Ambal.Marble,
-                timeSelectorSelectedContainerColor = Ambal.Marble,
+                selectorColor = Ambal.Bronze,
+                timeSelectorSelectedContainerColor = Ambal.Bronze,
                 timeSelectorSelectedContentColor = Ambal.Graphite,
                 clockDialSelectedContentColor = Ambal.Graphite,
             ),
@@ -235,7 +236,7 @@ private fun AddReminderSheet(onDismiss: () -> Unit, onAdd: (Int, Int, String, In
             dayNames.forEachIndexed { i, d ->
                 val on = mask and (1 shl i) != 0
                 Box(
-                    Modifier.weight(1f).background(if (on) Ambal.Marble else Ambal.Graphite3).border(1.dp, Ambal.Iron)
+                    Modifier.weight(1f).background(if (on) Ambal.Marble else Ambal.Graphite3, Cut.XS)
                         .clickable { mask = mask xor (1 shl i) }.padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(d, style = MaterialTheme.typography.labelMedium, color = if (on) Ambal.Graphite else Ambal.Stone) }

@@ -11,7 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ambalbook.ui.theme.Ambal
-import com.ambalbook.ui.theme.Oswald
+import com.ambalbook.ui.theme.Tektur
 import com.ambalbook.util.short
 import com.ambalbook.util.toDate
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -43,7 +43,7 @@ import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 
-private val axisText = TextStyle(fontFamily = Oswald, fontSize = 10.sp, color = Ambal.Ash)
+private val axisText = TextStyle(fontFamily = Tektur, fontSize = 11.sp, color = Ambal.Ash)
 
 /** Ось Y от нуля и с запасом над линией нормы — чтобы она не вылезала за график. */
 private class TargetRange(private val target: Double?) : CartesianLayerRangeProvider {
@@ -70,11 +70,11 @@ private fun axes(): Triple<VerticalAxis<com.patrykandpatrick.vico.compose.cartes
 @Composable
 private fun marker() = rememberDefaultCartesianMarker(
     label = rememberTextComponent(
-        style = TextStyle(fontFamily = Oswald, fontSize = 12.sp, color = Ambal.Graphite),
+        style = TextStyle(fontFamily = Tektur, fontSize = 13.sp, color = Ambal.Graphite, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
         padding = Insets(horizontal = 6.dp, vertical = 3.dp),
-        background = rememberShapeComponent(fill = Fill(Ambal.Marble)),
+        background = rememberShapeComponent(fill = Fill(Ambal.Bronze)),
     ),
-    guideline = rememberLineComponent(fill = Fill(Ambal.Steel), thickness = 1.dp),
+    guideline = rememberLineComponent(fill = Fill(Ambal.BronzeDark), thickness = 1.dp),
 )
 
 /** Столбцы по дням + линия нормы. */
@@ -94,8 +94,8 @@ fun DayColumnChart(
     val targetLine = target?.let {
         HorizontalLine(
             y = { _ -> it },
-            line = rememberLineComponent(fill = Fill(Ambal.Marble), thickness = 1.5.dp),
-            labelComponent = rememberTextComponent(style = axisText.copy(color = Ambal.Marble)),
+            line = rememberLineComponent(fill = Fill(Ambal.Red), thickness = 2.dp),
+            labelComponent = rememberTextComponent(style = axisText.copy(color = Ambal.RedLight)),
             label = { _ -> "НОРМА ${it.toInt()}" },
         )
     }
@@ -103,7 +103,7 @@ fun DayColumnChart(
         chart = rememberCartesianChart(
             rememberColumnCartesianLayer(
                 columnProvider = ColumnCartesianLayer.ColumnProvider.series(
-                    rememberLineComponent(fill = Fill(Ambal.Stone), thickness = if (days.size > 40) 4.dp else 10.dp)
+                    rememberLineComponent(fill = Fill(Ambal.Bronze), thickness = if (days.size > 40) 4.dp else 10.dp)
                 ),
                 rangeProvider = remember(target) { TargetRange(target) },
             ),
@@ -139,9 +139,9 @@ fun MacroStackChart(days: List<Long>, protein: List<Double>, fat: List<Double>, 
         chart = rememberCartesianChart(
             rememberColumnCartesianLayer(
                 columnProvider = ColumnCartesianLayer.ColumnProvider.series(
-                    rememberLineComponent(fill = Fill(Ambal.Marble), thickness = w),
-                    rememberLineComponent(fill = Fill(Ambal.Steel), thickness = w),
-                    rememberLineComponent(fill = Fill(Ambal.Iron), thickness = w),
+                    rememberLineComponent(fill = Fill(Ambal.Bronze), thickness = w),
+                    rememberLineComponent(fill = Fill(Ambal.Red), thickness = w),
+                    rememberLineComponent(fill = Fill(Ambal.Stone), thickness = w),
                 ),
                 stackKeyProvider = ColumnCartesianLayer.StackKeyProvider.Stacked,
             ),
@@ -173,7 +173,7 @@ fun ProgressLineChart(
     val targetLine = target?.let {
         HorizontalLine(
             y = { _ -> it },
-            line = rememberLineComponent(fill = Fill(Ambal.Steel), thickness = 1.dp),
+            line = rememberLineComponent(fill = Fill(Ambal.Red), thickness = 1.5.dp),
         )
     }
     CartesianChartHost(
@@ -181,14 +181,14 @@ fun ProgressLineChart(
             rememberLineCartesianLayer(
                 lineProvider = LineCartesianLayer.LineProvider.series(
                     LineCartesianLayer.rememberLine(
-                        fill = remember { LineCartesianLayer.LineFill.single(Fill(Ambal.Marble)) },
+                        fill = remember { LineCartesianLayer.LineFill.single(Fill(Ambal.Bronze)) },
                         areaFill = remember {
                             LineCartesianLayer.AreaFill.single(
-                                Fill(Brush.verticalGradient(listOf(Ambal.Marble.copy(alpha = 0.35f), Ambal.Marble.copy(alpha = 0f))))
+                                Fill(Brush.verticalGradient(listOf(Ambal.Bronze.copy(alpha = 0.4f), Ambal.Bronze.copy(alpha = 0f))))
                             )
                         },
                         pointProvider = LineCartesianLayer.PointProvider.single(
-                            LineCartesianLayer.Point(rememberShapeComponent(fill = Fill(Ambal.Marble)), 6.dp)
+                            LineCartesianLayer.Point(rememberShapeComponent(fill = Fill(Ambal.BronzeLight), shape = androidx.compose.foundation.shape.CircleShape), 7.dp)
                         ),
                     )
                 ),

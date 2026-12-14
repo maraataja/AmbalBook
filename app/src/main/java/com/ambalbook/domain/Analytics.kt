@@ -237,7 +237,7 @@ object Analytics {
         if (q > 6 && h < q * 0.5) out += Advice("Слабый бицепс бедра", "Добавьте румынскую тягу или сгибания ног — это бережёт колени.", Severity.INFO)
         val perWeek = days / weeks
         if (perWeek < 2) out += Advice("Мало тренировок", "${perWeek.fmt()} тренировочных дня в неделю. Для результата нужно 3+.", Severity.WARN)
-        if (out.isEmpty()) out += Advice("Баланс", "Нагрузка распределена ровно. Арена довольна.", Severity.GOOD)
+        if (out.isEmpty()) out += Advice("Баланс", "Нагрузка распределена равномерно.", Severity.GOOD)
         return out
     }
 
